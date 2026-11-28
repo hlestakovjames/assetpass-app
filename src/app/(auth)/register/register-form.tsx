@@ -377,6 +377,7 @@ export function RegisterForm() {
       phoneNumber: values.phoneNumber?.trim() ?? "",
       alternativePhone: values.alternativePhone?.trim() || undefined,
       countryCode: values.countryCode?.trim().toUpperCase() || "KE",
+      countryName: values.countryName?.trim() || "Kenya",
       county: resolvedValue("county") || undefined,
       city: resolvedValue("city") || undefined,
       physicalAddress: values.physicalAddress?.trim() || undefined,

@@ -258,6 +258,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
         website: values.website?.trim() || undefined,
         description: values.description?.trim() || undefined,
         countryCode: values.countryCode.toUpperCase(),
+        countryName: values.countryName?.trim() || "Kenya",
         county: resolvedValue("county") || undefined,
         city: resolvedValue("city") || undefined,
         physicalAddress: values.physicalAddress?.trim() ?? "",
