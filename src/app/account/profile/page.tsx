@@ -37,8 +37,6 @@ function ProfileEditor({ user }: { user: NonNullable<ReturnType<typeof useAuth>[
   const [regions, setRegions] = useState<string[]>([]);
   const [cities, setCities] = useState<string[]>([]);
   const [countriesLoading, setCountriesLoading] = useState(true);
-  const [regionsLoading, setRegionsLoading] = useState(false);
-  const [citiesLoading, setCitiesLoading] = useState(false);
   const [locationError, setLocationError] = useState("");
   const [otherCounty, setOtherCounty] = useState("");
   const [otherCity, setOtherCity] = useState("");
@@ -60,30 +58,22 @@ function ProfileEditor({ user }: { user: NonNullable<ReturnType<typeof useAuth>[
   useEffect(() => {
     if (!countryName) return;
     const controller = new AbortController();
-    setRegionsLoading(true);
     getRegistrationRegions(countryName, controller.signal)
       .then((items) => { setRegions(items); setLocationError(""); })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) setLocationError(cause instanceof Error ? cause.message : "County or region data is unavailable.");
       })
-      .finally(() => {
-        if (!controller.signal.aborted) setRegionsLoading(false);
-      });
     return () => controller.abort();
   }, [countryName]);
 
   useEffect(() => {
     if (!countryName || !profile.county || !regions.includes(profile.county)) return;
     const controller = new AbortController();
-    setCitiesLoading(true);
     getRegistrationCities(countryName, profile.county, controller.signal)
       .then((items) => { setCities(items); setLocationError(""); })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) setLocationError(cause instanceof Error ? cause.message : "City and town data is unavailable.");
       })
-      .finally(() => {
-        if (!controller.signal.aborted) setCitiesLoading(false);
-      });
     return () => controller.abort();
   }, [countryName, profile.county, regions]);
 
@@ -203,7 +193,7 @@ function ProfileEditor({ user }: { user: NonNullable<ReturnType<typeof useAuth>[
                 </select>
               </label>
               <label className={labelClass}>County / administrative region
-                <select className={inputClass} value={profile.county && regions.includes(profile.county) ? profile.county : "__other__"} disabled={regionsLoading} onChange={(event) => {
+                <select className={inputClass} value={profile.county && regions.includes(profile.county) ? profile.county : "__other__"} onChange={(event) => {
                   update("county", event.target.value === "__other__" ? "" : event.target.value);
                   update("city", "");
                   setOtherCounty("");
@@ -219,7 +209,7 @@ function ProfileEditor({ user }: { user: NonNullable<ReturnType<typeof useAuth>[
                 )}
               </label>
               <label className={labelClass + " sm:col-span-2"}>City / town
-                <select className={inputClass} value={profile.city && cities.includes(profile.city) ? profile.city : "__other__"} disabled={!profile.county || !regions.includes(profile.county) || citiesLoading} onChange={(event) => {
+                <select className={inputClass} value={profile.city && cities.includes(profile.city) ? profile.city : "__other__"} disabled={!profile.county || !regions.includes(profile.county)} onChange={(event) => {
                   update("city", event.target.value === "__other__" ? "" : event.target.value);
                   setOtherCity("");
                 }}>
