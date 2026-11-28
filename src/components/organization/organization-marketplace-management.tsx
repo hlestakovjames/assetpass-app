@@ -235,7 +235,7 @@ export function OrganizationMarketplaceManagement({
           {data.consentHistory.length === 0 ? <p className="text-sm text-slate-500">No organisation Marketplace consent events have been recorded.</p> : data.consentHistory.map((entry) => (
             <article key={entry.id} className="rounded-lg bg-slate-50 p-3">
               <div className="flex flex-wrap justify-between gap-2"><p className="text-sm font-semibold text-slate-800">{entry.action === "opted_in" ? "Participation enabled" : "Participation disabled"} by {entry.actorName}</p><time className="text-xs text-slate-500">{formatDate(entry.recordedAt)}</time></div>
-              <p className="mt-1 text-xs text-slate-600">{entry.actorEmail}{entry.consentVersion ? ` · Notice version ${entry.consentVersion}` : ""}{entry.reason ? ` · Reason: ${entry.reason}` : ""}</p>
+              <p className="mt-1 text-xs text-slate-600">{entry.actorEmail} · Via {entry.sourceApplication === "assetpass_app" ? "AssetPass App" : "Marketplace"} · Authorised as {entry.authorityRoleKey.replaceAll("_", " ")}{entry.consentVersion ? ` · Notice version ${entry.consentVersion}` : ""}{entry.reason ? ` · Reason: ${entry.reason}` : ""}</p>
               {entry.acknowledgementText && <p className="mt-2 border-l-2 border-teal-300 pl-3 text-xs leading-5 text-slate-600">{entry.acknowledgementText}</p>}
             </article>
           ))}
