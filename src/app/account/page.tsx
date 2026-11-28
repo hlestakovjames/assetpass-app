@@ -31,6 +31,7 @@ function AccountContextPage() {
     (workspace) => workspace.type === "individual",
   );
   const marketplaceActive = user?.applicationEntitlements?.marketplace?.active ?? false;
+  const appEntitlementActive = user?.applicationEntitlements?.assetpassApp?.active ?? false;
   const marketplaceRepresentations = user?.marketplaceOrganizationRepresentations ?? [];
   const marketplaceTermsUrl = `${(process.env.NEXT_PUBLIC_ASSETPASS_MARKETPLACE_ORIGIN || "https://assetpass-marketplace.vercel.app").replace(/\/$/, "")}/terms`;
   const pendingOrganizations = (user?.organizations ?? []).filter(
@@ -203,6 +204,18 @@ function AccountContextPage() {
           >
             {error}
           </div>
+        )}
+
+        {!appEntitlementActive && marketplaceActive && (
+          <section className="mb-5 rounded-2xl border border-blue-200 bg-blue-50 p-6">
+            <h2 className="text-lg font-semibold text-blue-950">Enable AssetPass App access</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-blue-900">
+              Your Marketplace participation is active, but App access is separate. Confirm your personal profile and App terms/privacy details before enabling the App. This will not automatically activate an Individual Workspace.
+            </p>
+            <Link href="/account/activate-app" className="mt-4 inline-flex rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700">
+              Complete App profile and enable App
+            </Link>
+          </section>
         )}
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
