@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { AuthGuard } from "@/features/authentication/auth-guard";
 import { useAuth } from "@/features/authentication/auth-provider";
@@ -21,30 +21,28 @@ const emptyProfile: EditableProfile = {
   preferredContactMethod: "email",
 };
 
-function ProfilePageContent() {
-  const { user } = useAuth();
-  const [profile, setProfile] = useState<EditableProfile>(emptyProfile);
+function initialProfile(user: NonNullable<ReturnType<typeof useAuth>["user"]>): EditableProfile {
+  const current = user.profile;
+  const parts = (user.fullName ?? "").trim().split(/\\s+/).filter(Boolean);
+  return {
+    firstName: current?.firstName ?? parts[0] ?? "",
+    middleName: current?.middleName ?? (parts.length > 2 ? parts.slice(1, -1).join(" ") : ""),
+    lastName: current?.lastName ?? (parts.length > 1 ? parts[parts.length - 1] : ""),
+    phoneNumber: current?.phoneNumber ?? "",
+    alternativePhone: current?.alternativePhone ?? "",
+    countryCode: current?.countryCode ?? "KE",
+    physicalAddress: current?.physicalAddress ?? "",
+    postalAddress: current?.postalAddress ?? "",
+    occupation: current?.occupation ?? "",
+    preferredContactMethod: current?.preferredContactMethod === "phone" ? "phone" : "email",
+  };
+}
+
+function ProfileEditor({ user }: { user: NonNullable<ReturnType<typeof useAuth>["user"]> }) {
+  const [profile, setProfile] = useState<EditableProfile>(() => initialProfile(user));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-
-  useEffect(() => {
-    if (!user) return;
-    const current = user.profile;
-    const parts = (user.fullName ?? "").trim().split(/\s+/).filter(Boolean);
-    setProfile({
-      firstName: current?.firstName ?? parts[0] ?? "",
-      middleName: current?.middleName ?? (parts.length > 2 ? parts.slice(1, -1).join(" ") : ""),
-      lastName: current?.lastName ?? (parts.length > 1 ? parts[parts.length - 1] : ""),
-      phoneNumber: current?.phoneNumber ?? "",
-      alternativePhone: current?.alternativePhone ?? "",
-      countryCode: current?.countryCode ?? "KE",
-      physicalAddress: current?.physicalAddress ?? "",
-      postalAddress: current?.postalAddress ?? "",
-      occupation: current?.occupation ?? "",
-      preferredContactMethod: current?.preferredContactMethod === "phone" ? "phone" : "email",
-    });
-  }, [user]);
 
   function update<K extends keyof EditableProfile>(field: K, value: EditableProfile[K]) {
     setProfile((current) => ({ ...current, [field]: value }));
@@ -140,7 +138,7 @@ function ProfilePageContent() {
                 <input maxLength={200} className={inputClass} value={profile.postalAddress ?? ""} onChange={(e) => update("postalAddress", e.target.value)} />
               </label>
             </div>
-            {user?.profile && (user.profile.county || user.profile.city) && (
+            {(user.profile.county || user.profile.city) && (
               <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
                 <span className="font-medium text-slate-800">Saved location:</span>{" "}
                 {[user.profile.city, user.profile.county].filter(Boolean).join(", ")}
@@ -159,6 +157,12 @@ function ProfilePageContent() {
       </div>
     </main>
   );
+}
+
+function ProfilePageContent() {
+  const { user } = useAuth();
+  if (!user) return null;
+  return <ProfileEditor key={user.id} user={user} />;
 }
 
 export default function ProfilePage() {
