@@ -402,7 +402,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
             </div>
             {values.organizationType && <p className={styles.formNote}>{typeGuidance[values.organizationType]}</p>}
           </div>
-          <button type="button" className={styles.submit} disabled={!values.organizationType || submitting} onClick={() => { setTypeStepComplete(true); setRegistrationStep(1); }}>Continue to organisation details</button>
+          <div style={{ display: "flex", gap: 10 }}><button type="button" className={styles.submit} style={{ background: "#fff", color: "#123047", borderColor: "#d5dfe7" }} onClick={onBack}>Back</button><button type="button" className={styles.submit} disabled={!values.organizationType || submitting} onClick={() => { setTypeStepComplete(true); setRegistrationStep(1); }}>Continue to organisation details</button></div>
         </section>
       ) : (
       <>
@@ -480,6 +480,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
             {field.hint && <p className={styles.formNote}>{field.hint}</p>}
           </div>
         ))}
+        {registrationStep === 1 && <>
         <div className={styles.field}>
           <label htmlFor="countryCode">Country *</label>
           <div className={styles.inputWrap}>
@@ -579,8 +580,12 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
       </label>}
       {error && <div className={styles.error} role="alert">{error}</div>}
       {typeStepComplete && <div style={{ display: "flex", gap: 10 }}>
-        <button type="button" className={styles.submit} style={{ background: "#fff", color: "#123047", borderColor: "#d5dfe7" }} onClick={onBack} disabled={submitting}>Back</button>
-        <button type="submit" className={styles.submit} disabled={submitting} aria-busy={submitting}>{submitting ? "Submitting…" : "Submit organisation application"}</button>
+        {registrationStep === 1 && <button type="button" className={styles.submit} style={{ background: "#fff", color: "#123047", borderColor: "#d5dfe7" }} onClick={() => setTypeStepComplete(false)} disabled={submitting}>Back to organisation type</button>}
+        {registrationStep === 2 && <button type="button" className={styles.submit} style={{ background: "#fff", color: "#123047", borderColor: "#d5dfe7" }} onClick={() => setRegistrationStep(1)} disabled={submitting}>Back</button>}
+        {registrationStep === 3 && <button type="button" className={styles.submit} style={{ background: "#fff", color: "#123047", borderColor: "#d5dfe7" }} onClick={() => setRegistrationStep(2)} disabled={submitting}>Back</button>}
+        {registrationStep === 1 && <button type="button" className={styles.submit} onClick={continueToRepresentative} disabled={submitting}>Continue to representative</button>}
+        {registrationStep === 2 && <button type="button" className={styles.submit} onClick={continueToReview} disabled={submitting}>Review application</button>}
+        {registrationStep === 3 && <button type="submit" className={styles.submit} disabled={submitting} aria-busy={submitting}>{submitting ? "Submitting…" : "Submit organisation application"}</button>}
       </div>}
     </form>
   );
