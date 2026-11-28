@@ -6,9 +6,11 @@ import { organizationApi, type OrganizationMember, type OrganizationWorkspace } 
 import { useAuth } from "@/features/authentication/auth-provider";
 
 const roleOptions = [
-  { key: "organization_admin", label: "Organization Administrator" },
   { key: "asset_manager", label: "Asset Manager" },
-  { key: "organization_member", label: "Organization Member" },
+  { key: "department_manager", label: "Department Manager" },
+  { key: "technician", label: "Technician" },
+  { key: "asset_custodian", label: "Asset Custodian" },
+  { key: "auditor", label: "Auditor" },
 ];
 
 export function OrganizationMembersManagement({ organizationId }: { organizationId: string }) {
@@ -16,7 +18,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   const [workspace, setWorkspace] = useState<OrganizationWorkspace | null>(null);
   const [members, setMembers] = useState<OrganizationMember[]>([]);
   const [email, setEmail] = useState("");
-  const [roleKey, setRoleKey] = useState("organization_member");
+  const [roleKey, setRoleKey] = useState("asset_manager");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -116,7 +118,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
                   {members.map((member) => <article key={member.id} className="rounded-xl border border-slate-200 p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold">{member.user?.fullName ?? "Unknown account"}</p><p className="mt-1 break-all text-xs text-slate-500">{member.user?.email ?? "Account unavailable"}</p></div><span className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${member.status === "active" ? "bg-emerald-50 text-emerald-700" : member.status === "pending" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{member.status}</span></div>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-1.5">{member.roles.map((role) => <span key={role.key} className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-800">{role.name}</span>)}</div>
-                      {canManageRoles && member.status === "active" && <select aria-label={`Role for ${member.user?.fullName ?? "member"}`} disabled={saving} value={member.roles[0]?.key ?? "organization_member"} onChange={(event) => void changeRole(member, event.target.value)} className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">{roleOptions.map((role) => <option key={role.key} value={role.key}>{role.label}</option>)}</select>}
+                      {canManageRoles && member.status === "active" && <select aria-label={`Role for ${member.user?.fullName ?? "member"}`} disabled={saving} value={member.roles[0]?.key ?? "asset_manager"} onChange={(event) => void changeRole(member, event.target.value)} className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">{roleOptions.map((role) => <option key={role.key} value={role.key}>{role.label}</option>)}</select>}
                     </div>
                     {member.status === "pending" && member.user?.id === user?.id && <div className="mt-3 flex justify-end"><button disabled={saving} onClick={async () => { setSaving(true); setError(""); setNotice(""); try { await organizationApi.acceptInvitation(organizationId, member.id); await reload(); setNotice("You have joined this organization."); } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to accept this invitation."); } finally { setSaving(false); } }} className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50">Accept invitation</button></div>}
                     {canManage && member.status === "active" && <div className="mt-3 flex justify-end"><button disabled={saving} onClick={() => void changeStatus(member, "suspended")} className="rounded-lg border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50 disabled:opacity-50">Suspend member</button><button disabled={saving} onClick={() => void changeStatus(member, "removed")} className="ml-2 rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50">Remove</button></div>}
