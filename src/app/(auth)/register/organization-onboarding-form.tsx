@@ -290,6 +290,8 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
         organizationType: values.organizationType ?? "",
         registrationStatus: values.registrationStatus as OrganizationOnboardingInput["registrationStatus"],
         establishmentReference: values.establishmentReference?.trim() || undefined,
+        organizationSubtype: values.institutionSubtype || undefined,
+        governanceDescription: values.governanceDescription?.trim() || undefined,
         legalName: values.legalName?.trim() || undefined,
         industrySector: values.industrySector || undefined,
         legalStructure: values.legalStructure || undefined,
