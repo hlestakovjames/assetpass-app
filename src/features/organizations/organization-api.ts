@@ -58,7 +58,8 @@ export type OrganizationMarketplaceParticipation = {
     membershipStatus: OrganizationMembershipStatus; accountStatus: string; approvalStatus: string;
   }>;
   consentHistory: Array<{
-    id: string; action: "opted_in" | "opted_out"; consentVersion: string | null;
+    id: string; action: "opted_in" | "opted_out"; sourceApplication: "assetpass_app" | "marketplace";
+    authorityRoleKey: string; authorityMembershipId: string; consentVersion: string | null;
     acknowledgementAccepted: boolean; acknowledgementText: string | null;
     reason: string | null; recordedAt: string; actorName: string; actorEmail: string;
   }>;
@@ -100,11 +101,11 @@ export const organizationApi = {
     request<OrganizationMarketplaceParticipation>(`/organizations/${organizationId}/marketplace/participation`),
   optInOrganizationMarketplace: (organizationId: string, consentVersion: string) =>
     request<{ active: boolean; grantedAt: string }>(`/organizations/${organizationId}/application-entitlements/marketplace/opt-in`, {
-      method: "POST", body: JSON.stringify({ acknowledgementAccepted: true, consentVersion }),
+      method: "POST", body: JSON.stringify({ acknowledgementAccepted: true, consentVersion, sourceApplication: "assetpass_app" }),
     }),
   revokeOrganizationMarketplace: (organizationId: string, reason: string) =>
     request<{ active: boolean; revoked: boolean }>(`/organizations/${organizationId}/application-entitlements/marketplace/revoke`, {
-      method: "POST", body: JSON.stringify({ reason }),
+      method: "POST", body: JSON.stringify({ reason, sourceApplication: "assetpass_app" }),
     }),
   grantMarketplaceRepresentative: (organizationId: string, input: {
     userId: string; authorityBasis: MarketplaceAuthorityBasis; authorityReference?: string;
