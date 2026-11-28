@@ -647,6 +647,10 @@ export type OrganizationOnboardingInput = {
   privacyNoticeAcknowledged: true;
   organizationDisplayName: string;
   organizationType: string;
+  registrationStatus: 'registered' | 'established_by_law' | 'provisional' | 'informal' | 'emerging' | 'not_registered';
+  establishmentReference?: string;
+  organizationSubtype?: string;
+  governanceDescription?: string;
   legalName?: string;
   industrySector?: string;
   legalStructure?: string;
@@ -669,20 +673,48 @@ export type OrganizationOnboardingInput = {
 
 export async function submitOrganizationOnboardingApplication(
   input: OrganizationOnboardingInput,
-): Promise<{ applicationId: string; status: string; message: string }> {
+): Promise<{
+  applicationId: string;
+  organizationId: string;
+  status: string;
+  message: string;
+  onboardingSessionToken: string;
+  onboardingSessionExpiresAt: string;
+  verificationEmailSent: boolean;
+}> {
   const response = await fetch(`${API_BASE_URL}/organizations/onboarding/applications`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(input),
   });
-  const payload = await readPayload<{ applicationId?: string; status?: string; message?: unknown }>(response);
+  const payload = await readPayload<{
+    applicationId?: string;
+    organizationId?: string;
+    status?: string;
+    message?: unknown;
+    onboardingSessionToken?: string;
+    onboardingSessionExpiresAt?: string;
+    verificationEmailSent?: boolean;
+  }>(response);
   if (!response.ok) throw new Error(getErrorMessage(payload, "Unable to submit the organisation application."));
-  if (!payload || typeof payload.applicationId !== "string") throw new Error("The onboarding service returned an invalid response.");
+  if (
+    !payload ||
+    typeof payload.applicationId !== "string" ||
+    typeof payload.organizationId !== "string" ||
+    typeof payload.onboardingSessionToken !== "string" ||
+    typeof payload.onboardingSessionExpiresAt !== "string"
+  ) {
+    throw new Error("The onboarding service returned an invalid application or session response.");
+  }
   return {
     applicationId: payload.applicationId,
-    status: payload.status ?? "pending_email_verification",
-    message: typeof payload.message === "string" ? payload.message : "Check the representative email address for a verification link.",
+    organizationId: payload.organizationId,
+    status: payload.status ?? "submitted_for_review",
+    message: typeof payload.message === "string" ? payload.message : "Your organisation application has been submitted for platform review.",
+    onboardingSessionToken: payload.onboardingSessionToken,
+    onboardingSessionExpiresAt: payload.onboardingSessionExpiresAt,
+    verificationEmailSent: payload.verificationEmailSent === true,
   };
 }
 
