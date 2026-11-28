@@ -56,6 +56,7 @@ export type OrganizationMarketplaceParticipation = {
     effectiveAt: string; expiresAt: string | null; revokedAt: string | null;
     revocationReason: string | null; grantedByName: string | null;
     membershipStatus: OrganizationMembershipStatus; accountStatus: string; approvalStatus: string;
+    expired: boolean; scheduled: boolean; currentlyEffective: boolean;
   }>;
   consentHistory: Array<{
     id: string; action: "opted_in" | "opted_out"; sourceApplication: "assetpass_app" | "marketplace";
