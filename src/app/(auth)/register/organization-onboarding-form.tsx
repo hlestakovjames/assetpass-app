@@ -254,7 +254,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
 
   function continueToRepresentative() {
     setError("");
-    if (!values.registrationStatus || !values.organizationDisplayName?.trim() ||
+    if (!values.registrationStatus || (values.organizationType === "Government institution" && !["registered", "established_by_law"].includes(values.registrationStatus)) || !values.organizationDisplayName?.trim() ||
         !values.contactEmail?.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(values.contactEmail) ||
         !values.contactPhone?.trim() || !values.physicalAddress?.trim()) {
       setError("Complete the required organisation identity, status, official email, phone and physical address before continuing.");
@@ -423,10 +423,10 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
             <option value="">Select status</option>
             <option value="registered">Formally registered</option>
             <option value="established_by_law" disabled={values.organizationType !== "Government institution"}>Established by law (government/public institution)</option>
-            <option value="provisional">Operating provisionally</option>
-            <option value="informal">Informal organisation or group</option>
-            <option value="emerging">Emerging organisation</option>
-            <option value="not_registered">Not yet registered</option>
+            <option value="provisional" disabled={values.organizationType === "Government institution"}>Operating provisionally</option>
+            <option value="informal" disabled={values.organizationType === "Government institution"}>Informal organisation or group</option>
+            <option value="emerging" disabled={values.organizationType === "Government institution"}>Emerging organisation</option>
+            <option value="not_registered" disabled={values.organizationType === "Government institution"}>Not yet registered</option>
           </select>
         </div>
         <p className={styles.formNote}>{typeGuidance[values.organizationType ?? ""] ?? "Choose the status that accurately describes the organisation."}</p>
@@ -441,7 +441,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
       </div>}
       {values.organizationType === "Healthcare institution" && <div className={styles.field}>
         <label htmlFor="institutionSubtype">Facility / provider subtype</label>
-        <div className={styles.inputWrap}><select id="institutionSubtype" value={values.institutionSubtype ?? ""} onChange={(event) => setValue("institutionSubtype", event.target.value)} disabled={submitting} style={{ width: "100%", border: 0, background: "transparent", color: "#123047", minHeight: 48 }}><option value="">Select subtype</option>{["Hospital","Clinic","Medical centre","Laboratory","Pharmacy","Community health facility","Other"].map(x => <option key={x} value={x}>{x}</option>)}</select></div>
+        <div className={styles.inputWrap}><select id="institutionSubtype" required value={values.institutionSubtype ?? ""} onChange={(event) => setValue("institutionSubtype", event.target.value)} disabled={submitting} style={{ width: "100%", border: 0, background: "transparent", color: "#123047", minHeight: 48 }}><option value="">Select subtype</option>{["Hospital","Clinic","Medical centre","Laboratory","Pharmacy","Community health facility","Other"].map(x => <option key={x} value={x}>{x}</option>)}</select></div>
       </div>}
       {values.organizationType === "Religious institution" && <div className={styles.field}>
         <label htmlFor="governanceDescription">Governance / affiliation (where applicable)</label>
