@@ -695,6 +695,7 @@ export type OrganizationOnboardingInput = {
   website?: string;
   description?: string;
   countryCode?: string;
+  countryName?: string;
   county?: string;
   city?: string;
   physicalAddress: string;
