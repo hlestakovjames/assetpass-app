@@ -377,7 +377,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
       </div>}
       {values.organizationType === "Educational institution" && <div className={styles.field}>
         <label htmlFor="institutionSubtype">Institution subtype</label>
-        <div className={styles.inputWrap}><select id="institutionSubtype" value={values.institutionSubtype ?? ""} onChange={(event) => setValue("institutionSubtype", event.target.value)} disabled={submitting} style={{ width: "100%", border: 0, background: "transparent", color: "#123047", minHeight: 48 }}><option value="">Select subtype</option>{["Early childhood centre","Primary school","Secondary school","TVET institution","College","University","Other"].map(x => <option key={x} value={x}>{x}</option>)}</select></div>
+        <div className={styles.inputWrap}><select id="institutionSubtype" required value={values.institutionSubtype ?? ""} onChange={(event) => setValue("institutionSubtype", event.target.value)} disabled={submitting} style={{ width: "100%", border: 0, background: "transparent", color: "#123047", minHeight: 48 }}><option value="">Select subtype</option>{["Early childhood centre","Primary school","Secondary school","TVET institution","College","University","Other"].map(x => <option key={x} value={x}>{x}</option>)}</select></div>
       </div>}
       {values.organizationType === "Healthcare institution" && <div className={styles.field}>
         <label htmlFor="institutionSubtype">Facility / provider subtype</label>
