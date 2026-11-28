@@ -491,7 +491,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
           )}
         </div>}
       </div>
-      </>}
+      </>)}
       {typeStepComplete && <label style={{ display: "flex", gap: 9, alignItems: "flex-start", color: "#526779", fontSize: 12, lineHeight: 1.6 }}>
         <input type="checkbox" checked={authority} onChange={(event) => setAuthority(event.target.checked)} />
         <span>I confirm that I am authorised to submit this application on behalf of the organisation and that the information is accurate. *</span>
