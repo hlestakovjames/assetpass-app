@@ -739,6 +739,18 @@ export async function verifyOrganizationOnboardingEmail(token: string): Promise<
   };
 }
 
+export type OrganizationOnboardingEvidenceData = {
+  id: string;
+  evidenceType: string;
+  originalFileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+  uploadStatus: string;
+  reviewStatus: string;
+  uploadedAt: string | null;
+  reviewedAt: string | null;
+};
+
 export type OrganizationOnboardingSessionData = {
   applicationId: string;
   status: string;
@@ -746,6 +758,9 @@ export type OrganizationOnboardingSessionData = {
   organization: { id: string; displayName: string; status: string } | null;
   submittedAt: string | null;
   updatedAt: string;
+  evidenceUploadEnabled: boolean;
+  requiredEvidenceTypes: string[];
+  evidence: OrganizationOnboardingEvidenceData[];
 };
 
 export async function getOrganizationOnboardingSession(token: string): Promise<OrganizationOnboardingSessionData> {
@@ -762,6 +777,54 @@ export async function getOrganizationOnboardingSession(token: string): Promise<O
   return payload;
 }
 
+export async function uploadOrganizationEvidence(
+  token: string,
+  evidenceType: string,
+  file: File,
+): Promise<void> {
+  const createResponse = await fetch(`${API_BASE_URL}/organizations/onboarding/session/evidence/upload-url`, {
+    method: 'POST',
+    credentials: 'omit',
+    cache: 'no-store',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-Organization-Onboarding-Session': token,
+    },
+    body: JSON.stringify({
+      evidenceType,
+      originalFileName: file.name,
+      contentType: file.type,
+      fileSizeBytes: file.size,
+    }),
+  });
+  const upload = await readPayload<{ evidenceId: string; uploadUrl: string; method: 'PUT'; headers: Record<string, string> } & { message?: unknown }>(createResponse);
+  if (!createResponse.ok || !upload || typeof upload.uploadUrl !== 'string') {
+    throw new Error(getErrorMessage(upload, 'Unable to prepare a secure evidence upload.'));
+  }
+
+  const storageResponse = await fetch(upload.uploadUrl, {
+    method: upload.method,
+    headers: upload.headers,
+    body: file,
+    credentials: 'omit',
+    cache: 'no-store',
+  });
+  if (!storageResponse.ok) {
+    throw new Error('The evidence file could not be uploaded to private storage. Please try again.');
+  }
+
+  const completeResponse = await fetch(`${API_BASE_URL}/organizations/onboarding/session/evidence/${encodeURIComponent(upload.evidenceId)}/complete`, {
+    method: 'POST',
+    credentials: 'omit',
+    cache: 'no-store',
+    headers: { Accept: 'application/json', 'X-Organization-Onboarding-Session': token },
+  });
+  const completion = await readPayload<{ message?: unknown }>(completeResponse);
+  if (!completeResponse.ok) {
+    throw new Error(getErrorMessage(completion, 'The uploaded evidence could not be verified. Please upload it again.'));
+  }
+}
 export async function closeOrganizationOnboardingSession(token: string): Promise<void> {
   const response = await fetch(`${API_BASE_URL}/organizations/onboarding/session/close`, {
     method: "POST",
