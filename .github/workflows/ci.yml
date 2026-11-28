@@ -6,6 +6,7 @@ on:
       - main
       - development/architecture-alignment
       - 'feat/**'
+      - 'integration/**'
       - feat/functional-platform-identity-organizations
       - feat/global-administrator-role-alignment
   pull_request:
