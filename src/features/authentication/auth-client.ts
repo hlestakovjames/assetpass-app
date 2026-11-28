@@ -55,6 +55,8 @@ export type AuthenticatedUser = {
     countryCode: string;
     county: string | null;
     city: string | null;
+    physicalAddress: string | null;
+    postalAddress: string | null;
     occupation: string | null;
     preferredContactMethod: string;
     profilePhotoUrl: string | null;
@@ -380,6 +382,34 @@ export async function apiFetch(
 }
 
 
+
+export type ProfileUpdateInput = {
+  firstName: string;
+  middleName?: string | null;
+  lastName: string;
+  phoneNumber: string;
+  alternativePhone?: string | null;
+  countryCode: string;
+  physicalAddress?: string | null;
+  postalAddress?: string | null;
+  occupation?: string | null;
+  preferredContactMethod: "email" | "phone";
+};
+
+export async function updateProfile(input: ProfileUpdateInput): Promise<AuthenticatedUser> {
+  const response = await apiFetch("/auth/profile", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const payload = await readPayload<{ message?: unknown }>(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(payload, "Unable to update your profile. Please review your details and try again."));
+  }
+  const user = await restoreSession();
+  if (!user) throw new Error("Your session could not be refreshed. Sign in again.");
+  return user;
+}
 
 export async function optInMarketplace(): Promise<void> {
   const response = await apiFetch("/auth/application-entitlements/marketplace/opt-in", {

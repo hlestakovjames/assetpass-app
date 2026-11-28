@@ -168,6 +168,12 @@ function AccountContextPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
+              href="/account/profile"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Edit profile
+            </Link>
+            <Link
               href="/account/security"
               className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
             >
