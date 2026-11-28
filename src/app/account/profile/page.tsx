@@ -44,7 +44,7 @@ function ProfilePageContent() {
       occupation: current?.occupation ?? "",
       preferredContactMethod: current?.preferredContactMethod === "phone" ? "phone" : "email",
     });
-  }, [user?.id]);
+  }, [user]);
 
   function update<K extends keyof EditableProfile>(field: K, value: EditableProfile[K]) {
     setProfile((current) => ({ ...current, [field]: value }));
