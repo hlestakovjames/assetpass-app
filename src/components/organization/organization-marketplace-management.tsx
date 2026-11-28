@@ -207,10 +207,10 @@ export function OrganizationMarketplaceManagement({
           </form>
           <div className="mt-4 space-y-3">
             {data.representatives.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500">No Marketplace representative grants have been recorded.</p> : data.representatives.map((rep) => {
-              const expired = rep.expiresAt ? new Date(rep.expiresAt).getTime() <= Date.now() : false;
-              const scheduled = new Date(rep.effectiveAt).getTime() > Date.now();
+              const expired = rep.expired;
+              const scheduled = rep.scheduled;
               const eligible = rep.membershipStatus === "active" && rep.accountStatus === "active" && rep.approvalStatus === "approved";
-              const current = !rep.revokedAt && !expired && !scheduled && eligible;
+              const current = rep.currentlyEffective;
               return <article key={rep.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 p-4">
                 <div>
                   <p className="font-semibold text-slate-900">{rep.fullName} <span className="font-normal text-slate-500">· {rep.email}</span></p>
