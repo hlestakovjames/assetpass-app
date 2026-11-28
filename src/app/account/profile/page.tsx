@@ -8,19 +8,6 @@ import { updateProfile, type ProfileUpdateInput } from "@/features/authenticatio
 
 type EditableProfile = ProfileUpdateInput;
 
-const emptyProfile: EditableProfile = {
-  firstName: "",
-  middleName: "",
-  lastName: "",
-  phoneNumber: "",
-  alternativePhone: "",
-  countryCode: "KE",
-  physicalAddress: "",
-  postalAddress: "",
-  occupation: "",
-  preferredContactMethod: "email",
-};
-
 function initialProfile(user: NonNullable<ReturnType<typeof useAuth>["user"]>): EditableProfile {
   const current = user.profile;
   const parts = (user.fullName ?? "").trim().split(/\\s+/).filter(Boolean);
