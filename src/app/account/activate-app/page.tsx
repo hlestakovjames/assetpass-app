@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthGuard } from "@/features/authentication/auth-guard";
@@ -8,26 +8,34 @@ import { useAuth } from "@/features/authentication/auth-provider";
 import {
   activateAssetPassApp,
   type AppActivationProfile,
+  type AuthenticatedUser,
 } from "@/features/authentication/auth-client";
+
+function initialProfile(user: AuthenticatedUser | null): AppActivationProfile {
+  const existing = user?.profile;
+  const nameParts = (user?.fullName ?? '').trim().split(/\\s+/).filter(Boolean);
+  return {
+    firstName: existing?.firstName ?? nameParts[0] ?? '',
+    middleName: existing?.middleName ?? (nameParts.length > 2 ? nameParts.slice(1, -1).join(' ') : null),
+    lastName: existing?.lastName ?? (nameParts.length > 1 ? nameParts[nameParts.length - 1] : ''),
+    phoneNumber: existing?.phoneNumber ?? '',
+    alternativePhone: existing?.alternativePhone ?? null,
+    countryCode: existing?.countryCode ?? 'KE',
+    county: existing?.county ?? null,
+    city: existing?.city ?? null,
+    physicalAddress: existing?.physicalAddress ?? null,
+    postalAddress: existing?.postalAddress ?? null,
+    occupation: existing?.occupation ?? null,
+    preferredContactMethod: existing?.preferredContactMethod === 'phone' ? 'phone' : 'email',
+  };
+}
 
 function AppActivationForm() {
   const router = useRouter();
   const { user } = useAuth();
-  const [profile, setProfile] = useState<AppActivationProfile>({
-    firstName: "",
-    middleName: null,
-    lastName: "",
-    phoneNumber: "",
-    alternativePhone: null,
-    countryCode: "KE",
-    county: null,
-    city: null,
-    physicalAddress: null,
-    postalAddress: null,
-    occupation: null,
-    preferredContactMethod: "email",
-  });
-  const [initialized, setInitialized] = useState(false);
+  const [profileOverrides, setProfileOverrides] = useState<Partial<AppActivationProfile>>({});
+  const profile = { ...initialProfile(user), ...profileOverrides };
+  const initialized = Boolean(user);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -36,36 +44,15 @@ function AppActivationForm() {
   const marketplaceActive = user?.applicationEntitlements?.marketplace.active === true;
   const appActive = user?.applicationEntitlements?.assetpassApp.active === true;
 
-  useEffect(() => {
-    if (!user) return;
-    const existing = user.profile;
-    const nameParts = user.fullName.trim().split(/\s+/).filter(Boolean);
-    setProfile({
-      firstName: existing?.firstName ?? nameParts[0] ?? "",
-      middleName: existing?.middleName ?? (nameParts.length > 2 ? nameParts.slice(1, -1).join(" ") : null),
-      lastName: existing?.lastName ?? (nameParts.length > 1 ? nameParts[nameParts.length - 1] : ""),
-      phoneNumber: existing?.phoneNumber ?? "",
-      alternativePhone: existing?.alternativePhone ?? null,
-      countryCode: existing?.countryCode ?? "KE",
-      county: existing?.county ?? null,
-      city: existing?.city ?? null,
-      physicalAddress: existing?.physicalAddress ?? null,
-      postalAddress: existing?.postalAddress ?? null,
-      occupation: existing?.occupation ?? null,
-      preferredContactMethod: existing?.preferredContactMethod === "phone" ? "phone" : "email",
-    });
-    setInitialized(true);
-  }, [user]);
-
   function updateRequired(field: "firstName" | "lastName" | "phoneNumber" | "countryCode", value: string) {
-    setProfile((current) => ({ ...current, [field]: value }));
+    setProfileOverrides((current) => ({ ...current, [field]: value }));
   }
 
   function updateOptional(
     field: "middleName" | "alternativePhone" | "county" | "city" | "physicalAddress" | "postalAddress" | "occupation",
     value: string,
   ) {
-    setProfile((current) => ({ ...current, [field]: value.trim() ? value : null }));
+    setProfileOverrides((current) => ({ ...current, [field]: value.trim() ? value : null }));
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -171,7 +158,7 @@ function AppActivationForm() {
                 </label>
                 <label className="block text-sm font-medium text-slate-700">
                   Preferred contact method
-                  <select value={profile.preferredContactMethod} onChange={(event) => setProfile((current) => ({ ...current, preferredContactMethod: event.target.value === "phone" ? "phone" : "email" }))} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-slate-500">
+                  <select value={profile.preferredContactMethod} onChange={(event) => setProfileOverrides((current) => ({ ...current, preferredContactMethod: event.target.value === "phone" ? "phone" : "email" }))} className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-slate-500">
                     <option value="email">Email</option>
                     <option value="phone">Phone</option>
                   </select>
