@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DataPanel, ErrorNotice, PlatformAdminFrame, StatusPill } from "./platform-admin-frame";
-import { platformApi, type OrganizationStatus, type PlatformOrganization } from "@/features/platform/platform-api";
+import { platformApi, type OrganizationStatus, type PlatformOrganization, type PlatformOrganizationEvidenceBundle } from "@/features/platform/platform-api";
 
 export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: boolean }) {
   const [organizations, setOrganizations] = useState<PlatformOrganization[]>([]);
@@ -11,6 +11,11 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
+  const [evidenceOrganization, setEvidenceOrganization] = useState<PlatformOrganization | null>(null);
+  const [evidenceBundle, setEvidenceBundle] = useState<PlatformOrganizationEvidenceBundle | null>(null);
+  const [evidenceLoading, setEvidenceLoading] = useState(false);
+  const [evidenceBusyId, setEvidenceBusyId] = useState("");
+  const [downloadUrls, setDownloadUrls] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -60,6 +65,52 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
     }
   }
 
+  async function openEvidence(organization: PlatformOrganization) {
+    setEvidenceOrganization(organization);
+    setEvidenceBundle(null);
+    setDownloadUrls({});
+    setEvidenceLoading(true);
+    setError("");
+    try {
+      setEvidenceBundle(await platformApi.organizationEvidence(organization.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to load organisation evidence.");
+    } finally {
+      setEvidenceLoading(false);
+    }
+  }
+
+  async function prepareEvidenceDownload(evidenceId: string) {
+    if (!evidenceOrganization) return;
+    setEvidenceBusyId(evidenceId);
+    setError("");
+    try {
+      const result = await platformApi.organizationEvidenceDownload(evidenceOrganization.id, evidenceId);
+      setDownloadUrls((current) => ({ ...current, [evidenceId]: result.downloadUrl }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to prepare a secure evidence download.");
+    } finally {
+      setEvidenceBusyId("");
+    }
+  }
+
+  async function decideEvidence(evidenceId: string, decision: "accepted" | "rejected") {
+    if (!evidenceOrganization || !evidenceBundle) return;
+    const note = decision === "rejected"
+      ? window.prompt("Enter the reason for rejecting this evidence:")?.trim()
+      : window.prompt("Optional review note:")?.trim();
+    if (decision === "rejected" && !note) return;
+    setEvidenceBusyId(evidenceId);
+    setError("");
+    try {
+      await platformApi.reviewOrganizationEvidence(evidenceOrganization.id, evidenceId, decision, note || undefined);
+      setEvidenceBundle(await platformApi.organizationEvidence(evidenceOrganization.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to record the evidence decision.");
+    } finally {
+      setEvidenceBusyId("");
+    }
+  }
   const counts = useMemo(() => ({
     total: organizations.length,
     pending: organizations.filter((item) => item.status === "pending_review").length,
@@ -102,6 +153,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
                     <td className="px-3 py-4 text-slate-600">{new Date(organization.createdAt).toLocaleDateString()}</td>
                     <td className="px-3 py-4"><StatusPill status={organization.status} /></td>
                     <td className="px-3 py-4"><div className="flex flex-wrap gap-2">
+                      <button disabled={busyId === organization.id} onClick={() => void openEvidence(organization)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Evidence</button>
                       {organization.status === "pending_review" && <><button disabled={busyId === organization.id} onClick={() => void changeStatus(organization, "active")} className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Approve</button><button disabled={busyId === organization.id} onClick={() => void changeStatus(organization, "rejected")} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50">Reject</button></>}
                       {organization.status === "active" && <button disabled={busyId === organization.id} onClick={() => void changeStatus(organization, "suspended")} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50">Suspend</button>}
                       {organization.status === "suspended" && <button disabled={busyId === organization.id} onClick={() => void changeStatus(organization, "active")} className="rounded-lg border border-teal-300 px-3 py-2 text-xs font-semibold text-teal-700 disabled:opacity-50">Reactivate</button>}
@@ -113,6 +165,65 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
           </div>
         )}
       </DataPanel>
+      {evidenceOrganization && (
+        <div role="dialog" aria-modal="true" aria-labelledby="organization-evidence-title" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+          <section className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">Platform review</p>
+                <h2 id="organization-evidence-title" className="mt-1 text-xl font-semibold text-slate-900">Evidence · {evidenceOrganization.displayName}</h2>
+                <p className="mt-1 text-sm text-slate-500">Review submitted documents before approving the organisation.</p>
+              </div>
+              <button type="button" onClick={() => { setEvidenceOrganization(null); setEvidenceBundle(null); setDownloadUrls({}); }} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Close</button>
+            </div>
+            {evidenceLoading ? (
+              <p className="py-10 text-center text-sm text-slate-500">Loading evidence…</p>
+            ) : evidenceBundle ? (
+              <div className="mt-6 space-y-6">
+                <section>
+                  <h3 className="text-sm font-semibold text-slate-900">Required evidence</h3>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    {evidenceBundle.requiredEvidenceTypes.map((type) => {
+                      const item = evidenceBundle.evidence.find((entry) => entry.evidenceType === type && entry.reviewStatus === "accepted");
+                      return <div key={type} className="rounded-lg border border-slate-200 p-3">
+                        <p className="text-sm font-medium text-slate-800">{type.replaceAll("_", " ")}</p>
+                        <p className={item ? "mt-1 text-xs font-semibold text-emerald-700" : "mt-1 text-xs font-semibold text-amber-700"}>{item ? "Accepted" : "Not yet accepted"}</p>
+                      </div>;
+                    })}
+                  </div>
+                </section>
+                <section>
+                  <h3 className="text-sm font-semibold text-slate-900">Submitted files</h3>
+                  {evidenceBundle.evidence.length === 0 ? <p className="mt-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">No evidence has been uploaded yet.</p> : (
+                    <div className="mt-3 space-y-3">
+                      {evidenceBundle.evidence.map((item) => (
+                        <article key={item.id} className="rounded-xl border border-slate-200 p-4">
+                          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                            <div className="min-w-0">
+                              <p className="break-all text-sm font-semibold text-slate-900">{item.originalFileName}</p>
+                              <p className="mt-1 text-xs text-slate-500">{item.evidenceType.replaceAll("_", " ")} · {item.contentType} · {(item.fileSizeBytes / (1024 * 1024)).toFixed(2)} MB</p>
+                              <p className="mt-1 text-xs text-slate-600">Upload: {item.uploadStatus.replaceAll("_", " ")} · Review: {item.reviewStatus.replaceAll("_", " ")}</p>
+                              {item.reviewerNotes && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">Reviewer note: {item.reviewerNotes}</p>}
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                              {downloadUrls[item.id] ? <a href={downloadUrls[item.id]} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700">Open file</a> : <button type="button" disabled={evidenceBusyId === item.id || item.uploadStatus !== "uploaded"} onClick={() => void prepareEvidenceDownload(item.id)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{evidenceBusyId === item.id ? "Preparing…" : "Secure download"}</button>}
+                              {item.uploadStatus === "uploaded" && item.reviewStatus === "pending_review" && <>
+                                <button type="button" disabled={evidenceBusyId === item.id} onClick={() => void decideEvidence(item.id, "accepted")} className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Accept</button>
+                                <button type="button" disabled={evidenceBusyId === item.id} onClick={() => void decideEvidence(item.id, "rejected")} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50">Reject</button>
+                              </>}
+                            </div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </section>
+                <p className="text-xs leading-5 text-slate-500">Approving an organisation remains blocked until every required evidence category is accepted. Evidence review does not grant asset, custody or Marketplace listing permissions.</p>
+              </div>
+            ) : null}
+          </section>
+        </div>
+      )}
     </PlatformAdminFrame>
   );
 }
