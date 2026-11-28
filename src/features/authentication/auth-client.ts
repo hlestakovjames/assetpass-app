@@ -649,6 +649,8 @@ export type OrganizationOnboardingInput = {
   organizationType: string;
   registrationStatus: 'registered' | 'established_by_law' | 'provisional' | 'informal' | 'emerging' | 'not_registered';
   establishmentReference?: string;
+  organizationSubtype?: string;
+  governanceDescription?: string;
   legalName?: string;
   industrySector?: string;
   legalStructure?: string;
