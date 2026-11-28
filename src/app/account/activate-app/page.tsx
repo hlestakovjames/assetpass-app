@@ -13,7 +13,7 @@ import {
 
 function initialProfile(user: AuthenticatedUser | null): AppActivationProfile {
   const existing = user?.profile;
-  const nameParts = (user?.fullName ?? '').trim().split(/\\s+/).filter(Boolean);
+  const nameParts = (user?.fullName ?? '').trim().split(/\s+/).filter(Boolean);
   return {
     firstName: existing?.firstName ?? nameParts[0] ?? '',
     middleName: existing?.middleName ?? (nameParts.length > 2 ? nameParts.slice(1, -1).join(' ') : null),
