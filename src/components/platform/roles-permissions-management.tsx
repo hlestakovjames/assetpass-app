@@ -89,17 +89,17 @@ export function RolesPermissionsManagement() {
     return () => { active = false; };
   }, []);
 
+  const selectedAssignmentId = selectedAssignment?.id;
+  const selectedAssignmentRole = selectedAssignment?.role;
+
   useEffect(() => {
-    if (!selectedAssignment || selectedAssignment.role === "Global Administrator") {
-      setSelectedKeys([]);
-      return;
-    }
+    if (!selectedAssignmentId || selectedAssignmentRole === "Global Administrator") return;
     let active = true;
-    platformApi.roleAssignmentPermissions(selectedAssignment.id)
+    platformApi.roleAssignmentPermissions(selectedAssignmentId)
       .then((grants) => { if (active) setSelectedKeys(grants.map((grant) => grant.key)); })
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Unable to load delegated permissions."));
     return () => { active = false; };
-  }, [selectedAssignment?.id, selectedAssignment?.role]);
+  }, [selectedAssignmentId, selectedAssignmentRole]);
 
   function togglePermission(key: string, checked: boolean) {
     setSelectedKeys((current) => checked
