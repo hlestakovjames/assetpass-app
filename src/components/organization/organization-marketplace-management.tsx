@@ -209,7 +209,6 @@ export function OrganizationMarketplaceManagement({
             {data.representatives.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500">No Marketplace representative grants have been recorded.</p> : data.representatives.map((rep) => {
               const expired = rep.expired;
               const scheduled = rep.scheduled;
-              const eligible = rep.membershipStatus === "active" && rep.accountStatus === "active" && rep.approvalStatus === "approved";
               const current = rep.currentlyEffective;
               return <article key={rep.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 p-4">
                 <div>
@@ -219,7 +218,7 @@ export function OrganizationMarketplaceManagement({
                   {rep.revocationReason && <p className="mt-1 text-xs text-rose-700">Revocation: {rep.revocationReason}</p>}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{rep.revokedAt ? "Revoked" : expired ? "Expired" : scheduled ? "Scheduled" : eligible ? "Active" : "Not currently eligible"}</span>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{rep.revokedAt ? "Revoked" : expired ? "Expired" : scheduled ? "Scheduled" : current ? "Active" : "Not currently eligible"}</span>
                   {current && <button type="button" onClick={() => void revokeRepresentative(rep.id)} disabled={busy} className="text-xs font-semibold text-rose-700 underline disabled:opacity-50">Revoke</button>}
                 </div>
               </article>;
