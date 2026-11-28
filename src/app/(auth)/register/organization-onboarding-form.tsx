@@ -587,6 +587,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
         {registrationStep === 2 && <button type="button" className={styles.submit} onClick={continueToReview} disabled={submitting}>Review application</button>}
         {registrationStep === 3 && <button type="submit" className={styles.submit} disabled={submitting} aria-busy={submitting}>{submitting ? "Submitting…" : "Submit organisation application"}</button>}
       </div>}
+      </>)}
     </form>
   );
 }
