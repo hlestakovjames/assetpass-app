@@ -14,6 +14,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
   const [evidenceOrganization, setEvidenceOrganization] = useState<PlatformOrganization | null>(null);
   const [evidenceBundle, setEvidenceBundle] = useState<PlatformOrganizationEvidenceBundle | null>(null);
   const [evidenceLoading, setEvidenceLoading] = useState(false);
+  const [evidenceError, setEvidenceError] = useState("");
   const [evidenceBusyId, setEvidenceBusyId] = useState("");
   const [downloadUrls, setDownloadUrls] = useState<Record<string, string>>({});
 
@@ -69,12 +70,13 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
     setEvidenceOrganization(organization);
     setEvidenceBundle(null);
     setDownloadUrls({});
+    setEvidenceError("");
     setEvidenceLoading(true);
     setError("");
     try {
       setEvidenceBundle(await platformApi.organizationEvidence(organization.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to load organisation evidence.");
+      setEvidenceError(e instanceof Error ? e.message : "Unable to load organisation evidence.");
     } finally {
       setEvidenceLoading(false);
     }
@@ -88,7 +90,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
       const result = await platformApi.organizationEvidenceDownload(evidenceOrganization.id, evidenceId);
       setDownloadUrls((current) => ({ ...current, [evidenceId]: result.downloadUrl }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to prepare a secure evidence download.");
+      setEvidenceError(e instanceof Error ? e.message : "Unable to prepare a secure evidence download.");
     } finally {
       setEvidenceBusyId("");
     }
@@ -106,7 +108,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
       await platformApi.reviewOrganizationEvidence(evidenceOrganization.id, evidenceId, decision, note || undefined);
       setEvidenceBundle(await platformApi.organizationEvidence(evidenceOrganization.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to record the evidence decision.");
+      setEvidenceError(e instanceof Error ? e.message : "Unable to record the evidence decision.");
     } finally {
       setEvidenceBusyId("");
     }
@@ -176,6 +178,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
               </div>
               <button type="button" onClick={() => { setEvidenceOrganization(null); setEvidenceBundle(null); setDownloadUrls({}); }} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium">Close</button>
             </div>
+            {evidenceError && <div className="mt-5"><ErrorNotice message={evidenceError} /></div>}
             {evidenceLoading ? (
               <p className="py-10 text-center text-sm text-slate-500">Loading evidence…</p>
             ) : evidenceBundle ? (
