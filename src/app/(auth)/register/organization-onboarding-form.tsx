@@ -394,7 +394,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
                 <select
                   id={field.key}
                   value={values[field.key] ?? ""}
-                  required={field.required || (field.key === "legalStructure" && requiresLegalStructure) || (field.key === "description" && values.organizationType === "Other")}
+                  required={field.required || (field.key === "legalStructure" && requiresLegalStructure) || (field.key === "registrationNumber" && isRegistered) || (field.key === "description" && values.organizationType === "Other")}
                   disabled={submitting}
                   onChange={(event) => setValue(field.key, event.target.value)}
                   style={{ width: "100%", border: 0, background: "transparent", color: "#123047", minHeight: 48 }}
@@ -493,7 +493,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
       {typeStepComplete && <label style={{ display: "flex", gap: 9, alignItems: "flex-start", color: "#526779", fontSize: 12, lineHeight: 1.6 }}>
         <input type="checkbox" checked={authority} onChange={(event) => setAuthority(event.target.checked)} />
         <span>I confirm that I am authorised to submit this application on behalf of the organisation and that the information is accurate. *</span>
-      </label>
+      </label>}
       {typeStepComplete && <label style={{ display: "flex", gap: 9, alignItems: "flex-start", color: "#526779", fontSize: 12, lineHeight: 1.6 }}>
         <input type="checkbox" checked={privacy} onChange={(event) => setPrivacy(event.target.checked)} />
         <span>I acknowledge the AssetPass privacy notice and consent to processing the representative and organisation details for this application. *</span>
