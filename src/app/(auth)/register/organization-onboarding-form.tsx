@@ -366,6 +366,8 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
         taxIdentifier: values.taxIdentifier?.trim() || undefined,
       };
       const result = await submitOrganizationOnboardingApplication(payload);
+      window.sessionStorage.setItem("assetpass.organizationOnboarding.token", result.onboardingSessionToken);
+      window.sessionStorage.setItem("assetpass.organizationOnboarding.expiresAt", result.onboardingSessionExpiresAt);
       setSuccess(result.message);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to submit the organisation application.");
@@ -381,7 +383,8 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
           <strong>Application received</strong>
           <p>{success}</p>
         </div>
-        <p className={styles.formNote}>No personal AssetPass account has been created. The organisation will enter platform review after the representative email is verified. The representative can link an existing or newly created verified AssetPass account after approval.</p>
+        <p className={styles.formNote}>No personal AssetPass account has been created. Your application is already in the Platform Administration review queue. Representative email verification is optional and does not delay review.</p>
+        <Link href="/organization-onboarding/session" style={{ color: "#0f8f84", textAlign: "center", fontSize: 12, fontWeight: 700 }}>Open your restricted application session</Link>
         <Link href="/" style={{ color: "#0f8f84", textAlign: "center", fontSize: 12, fontWeight: 700 }}>Return to AssetPass home</Link>
       </div>
     );
