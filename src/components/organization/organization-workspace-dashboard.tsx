@@ -5,6 +5,7 @@ import Link from "next/link";
 import { organizationApi, type OrganizationWorkspace } from "@/features/organizations/organization-api";
 import { MobileWorkspaceNavigation } from "@/components/shared/mobile-workspace-navigation";
 import { AssetPassBrand } from "@/components/shared/assetpass-brand";
+import { OrganizationMarketplaceManagement } from "@/components/organization/organization-marketplace-management";
 
 export function OrganizationWorkspaceDashboard({ organizationId }: { organizationId: string }) {
   const [workspace, setWorkspace] = useState<OrganizationWorkspace | null>(null);
@@ -33,6 +34,9 @@ export function OrganizationWorkspaceDashboard({ organizationId }: { organizatio
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6"><p className="text-sm font-semibold">Asset register</p><p className="mt-2 text-sm leading-6 text-slate-500">Organization asset registration and QR identity workflows will be connected in the asset module phase.</p><span className="mt-5 inline-block text-xs font-semibold text-slate-400">Not yet connected</span></div>
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6"><p className="text-sm font-semibold">Lifecycle operations</p><p className="mt-2 text-sm leading-6 text-slate-500">Maintenance, custody, transfers and disposal will use the organization context and permission model.</p><span className="mt-5 inline-block text-xs font-semibold text-slate-400">Not yet connected</span></div>
             </div>
+            {workspace.permissions.includes("organization.marketplace.manage") && (
+              <OrganizationMarketplaceManagement organizationId={organizationId} roleKeys={workspace.roles.map((role) => role.key)} />
+            )}
             <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6"><h2 className="font-semibold">Workspace access</h2><p className="mt-2 text-sm text-slate-500">Your access is based on your active membership and the roles assigned within this organization. Platform-wide privileges are not inherited from organization roles.</p><div className="mt-4 flex flex-wrap gap-2">{workspace.permissions.map((permission) => <code key={permission} className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs text-slate-600">{permission}</code>)}</div></section>
           </>
         )}

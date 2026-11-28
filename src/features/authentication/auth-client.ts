@@ -420,7 +420,7 @@ export async function optInMarketplace(): Promise<void> {
   const response = await apiFetch("/auth/application-entitlements/marketplace/opt-in", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ acknowledgementAccepted: true }),
+    body: JSON.stringify({ acknowledgementAccepted: true, marketplaceTermsAccepted: true }),
   });
   const payload = await readPayload<{ message?: unknown }>(response);
   if (!response.ok) {

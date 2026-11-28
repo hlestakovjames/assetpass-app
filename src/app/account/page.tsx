@@ -24,6 +24,7 @@ function AccountContextPage() {
   const [organizationClaimToken, setOrganizationClaimToken] = useState("");
   const [marketplaceBusy, setMarketplaceBusy] = useState(false);
   const [marketplaceAcknowledgement, setMarketplaceAcknowledgement] = useState(false);
+  const [marketplaceTermsAccepted, setMarketplaceTermsAccepted] = useState(false);
 
   const workspaces = user?.availableWorkspaces ?? [];
   const hasIndividualWorkspace = workspaces.some(
@@ -31,6 +32,7 @@ function AccountContextPage() {
   );
   const marketplaceActive = user?.applicationEntitlements?.marketplace?.active ?? false;
   const marketplaceRepresentations = user?.marketplaceOrganizationRepresentations ?? [];
+  const marketplaceTermsUrl = `${(process.env.NEXT_PUBLIC_ASSETPASS_MARKETPLACE_ORIGIN || "https://assetpass-marketplace.vercel.app").replace(/\/$/, "")}/terms`;
   const pendingOrganizations = (user?.organizations ?? []).filter(
     (organization) =>
       organization.status !== "active" ||
@@ -114,6 +116,10 @@ function AccountContextPage() {
   }
 
   async function handleMarketplaceOptIn() {
+    if (!marketplaceTermsAccepted) {
+      setError("Accept the current Marketplace terms before continuing.");
+      return;
+    }
     if (!marketplaceAcknowledgement) {
       setError("Confirm the Marketplace participation acknowledgement before continuing.");
       return;
@@ -123,6 +129,7 @@ function AccountContextPage() {
     try {
       await optInMarketplace();
       setMarketplaceAcknowledgement(false);
+      setMarketplaceTermsAccepted(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to activate Marketplace participation.");
     } finally {
@@ -336,6 +343,17 @@ function AccountContextPage() {
             </button>
           ) : (
             <div className="mt-5">
+              <label className="mb-3 flex items-start gap-3 text-sm leading-6 text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={marketplaceTermsAccepted}
+                  onChange={(event) => setMarketplaceTermsAccepted(event.target.checked)}
+                  className="mt-1 h-4 w-4 rounded border-slate-300"
+                />
+                <span>
+                  I accept the current Marketplace participation terms, version 2026-11-28.v1. <a href={marketplaceTermsUrl} target="_blank" rel="noreferrer" className="font-semibold text-slate-900 underline">Review Marketplace terms</a>. I understand these are interim conditions and final legally reviewed terms are required before live transactions.
+                </span>
+              </label>
               <label className="flex items-start gap-3 text-sm leading-6 text-slate-700">
                 <input
                   type="checkbox"
@@ -350,7 +368,7 @@ function AccountContextPage() {
               <button
                 type="button"
                 onClick={handleMarketplaceOptIn}
-                disabled={marketplaceBusy || !marketplaceAcknowledgement}
+                disabled={marketplaceBusy || !marketplaceAcknowledgement || !marketplaceTermsAccepted}
                 className="mt-4 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
               >
                 {marketplaceBusy ? "Activating…" : "Opt in to Marketplace"}
