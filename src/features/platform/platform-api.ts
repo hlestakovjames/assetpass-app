@@ -35,6 +35,25 @@ export type PlatformUser = {
   platformRoles: string[];
 };
 
+export type PlatformOrganizationEvidence = {
+  id: string;
+  evidenceType: string;
+  originalFileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+  uploadStatus: string;
+  reviewStatus: string;
+  uploadedAt: string | null;
+  reviewedAt: string | null;
+  reviewedByUserId: string | null;
+  reviewerNotes: string | null;
+};
+
+export type PlatformOrganizationEvidenceBundle = {
+  applicationId: string | null;
+  requiredEvidenceTypes: string[];
+  evidence: PlatformOrganizationEvidence[];
+};
 export type PlatformPermission = {
   id: string;
   key: string;
@@ -59,6 +78,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const platformApi = {
   organizations: () => request<PlatformOrganization[]>("/platform/organizations"),
+  organizationEvidence: (organizationId: string) =>
+    request<PlatformOrganizationEvidenceBundle>(`/platform/organizations/${organizationId}/evidence`),
+  organizationEvidenceDownload: (organizationId: string, evidenceId: string) =>
+    request<{ downloadUrl: string; expiresAt: string }>(`/platform/organizations/${organizationId}/evidence/${evidenceId}/download-url`),
+  reviewOrganizationEvidence: (organizationId: string, evidenceId: string, decision: 'accepted' | 'rejected', note?: string) =>
+    request<PlatformOrganizationEvidence>(`/platform/organizations/${organizationId}/evidence/${evidenceId}/review`, {
+      method: 'PATCH',
+      body: JSON.stringify({ decision, note }),
+    }),
   reviewOrganization: (id: string, status: OrganizationStatus, note?: string) =>
     request<PlatformOrganization>(`/platform/organizations/${id}/status`, {
       method: "PATCH",
