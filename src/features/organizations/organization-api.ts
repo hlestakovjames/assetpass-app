@@ -40,6 +40,31 @@ export type OrganizationMember = {
   roles: Array<{ key: string; name: string }>;
 };
 
+export type MarketplaceAuthorityBasis =
+  | "organization_owner_approval"
+  | "organization_admin_approval"
+  | "documented_delegation"
+  | "legal_representative_verification";
+
+export type OrganizationMarketplaceParticipation = {
+  organizationId: string;
+  marketplace: { active: boolean; grantedAt: string | null; revokedAt: string | null; revocationReason: string | null };
+  entitlementHistory: Array<{ id: string; granted_at: string; revoked_at: string | null; revoked_by_user_id: string | null; revocation_reason: string | null }>;
+  representatives: Array<{
+    id: string; userId: string; fullName: string; email: string;
+    authorityBasis: MarketplaceAuthorityBasis; authorityReference: string | null;
+    effectiveAt: string; expiresAt: string | null; revokedAt: string | null;
+    revocationReason: string | null; grantedByName: string | null;
+  }>;
+  consentHistory: Array<{
+    id: string; action: "opted_in" | "opted_out"; consentVersion: string | null;
+    acknowledgementAccepted: boolean; acknowledgementText: string | null;
+    reason: string | null; recordedAt: string; actorName: string; actorEmail: string;
+  }>;
+  consentVersion: string;
+  acknowledgementText: string;
+};
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   if (init?.body) headers.set("Content-Type", "application/json");
@@ -70,4 +95,27 @@ export const organizationApi = {
     request<{ membershipId: string; role: { key: string; name: string } }>(`/organizations/${organizationId}/members/${membershipId}/role`, {
       method: "PUT", body: JSON.stringify({ roleKey }),
     }),
+  marketplaceParticipation: (organizationId: string) =>
+    request<OrganizationMarketplaceParticipation>(`/organizations/${organizationId}/marketplace/participation`),
+  optInOrganizationMarketplace: (organizationId: string, consentVersion: string) =>
+    request<{ active: boolean; grantedAt: string }>(`/organizations/${organizationId}/application-entitlements/marketplace/opt-in`, {
+      method: "POST", body: JSON.stringify({ acknowledgementAccepted: true, consentVersion }),
+    }),
+  revokeOrganizationMarketplace: (organizationId: string, reason: string) =>
+    request<{ active: boolean; revoked: boolean }>(`/organizations/${organizationId}/application-entitlements/marketplace/revoke`, {
+      method: "POST", body: JSON.stringify({ reason }),
+    }),
+  grantMarketplaceRepresentative: (organizationId: string, input: {
+    userId: string; authorityBasis: MarketplaceAuthorityBasis; authorityReference?: string;
+    effectiveAt?: string; expiresAt?: string;
+  }) =>
+    request<{ id: string; organizationId: string; userId: string; effectiveAt: string; expiresAt: string | null }>(
+      `/organizations/${organizationId}/marketplace/representatives`,
+      { method: "POST", body: JSON.stringify(input) },
+    ),
+  revokeMarketplaceRepresentative: (organizationId: string, grantId: string, reason: string) =>
+    request<{ id: string; revoked: boolean }>(
+      `/organizations/${organizationId}/marketplace/representatives/${grantId}/revoke`,
+      { method: "POST", body: JSON.stringify({ reason }) },
+    ),
 };
