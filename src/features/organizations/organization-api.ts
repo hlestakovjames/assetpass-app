@@ -55,6 +55,7 @@ export type OrganizationMarketplaceParticipation = {
     authorityBasis: MarketplaceAuthorityBasis; authorityReference: string | null;
     effectiveAt: string; expiresAt: string | null; revokedAt: string | null;
     revocationReason: string | null; grantedByName: string | null;
+    membershipStatus: OrganizationMembershipStatus; accountStatus: string; approvalStatus: string;
   }>;
   consentHistory: Array<{
     id: string; action: "opted_in" | "opted_out"; consentVersion: string | null;
