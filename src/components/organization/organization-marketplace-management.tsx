@@ -12,7 +12,7 @@ const AUTHORITY_LABELS: Record<MarketplaceAuthorityBasis, string> = {
   organization_owner_approval: "Organisation Owner approval",
   organization_admin_approval: "Organisation Administrator approval",
   documented_delegation: "Documented delegation",
-  legal_representative_verification: "Verified legal representative",
+  legal_representative_verification: "Legal representative authority record",
 };
 
 function formatDate(value: string | null) {
@@ -209,7 +209,8 @@ export function OrganizationMarketplaceManagement({
             {data.representatives.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500">No Marketplace representative grants have been recorded.</p> : data.representatives.map((rep) => {
               const expired = rep.expiresAt ? new Date(rep.expiresAt).getTime() <= Date.now() : false;
               const scheduled = new Date(rep.effectiveAt).getTime() > Date.now();
-              const current = !rep.revokedAt && !expired && !scheduled;
+              const eligible = rep.membershipStatus === "active" && rep.accountStatus === "active" && rep.approvalStatus === "approved";
+              const current = !rep.revokedAt && !expired && !scheduled && eligible;
               return <article key={rep.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 p-4">
                 <div>
                   <p className="font-semibold text-slate-900">{rep.fullName} <span className="font-normal text-slate-500">· {rep.email}</span></p>
@@ -218,7 +219,7 @@ export function OrganizationMarketplaceManagement({
                   {rep.revocationReason && <p className="mt-1 text-xs text-rose-700">Revocation: {rep.revocationReason}</p>}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{rep.revokedAt ? "Revoked" : expired ? "Expired" : scheduled ? "Scheduled" : "Active"}</span>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{rep.revokedAt ? "Revoked" : expired ? "Expired" : scheduled ? "Scheduled" : eligible ? "Active" : "Not currently eligible"}</span>
                   {current && <button type="button" onClick={() => void revokeRepresentative(rep.id)} disabled={busy} className="text-xs font-semibold text-rose-700 underline disabled:opacity-50">Revoke</button>}
                 </div>
               </article>;
