@@ -416,6 +416,38 @@ export async function updateProfile(input: ProfileUpdateInput): Promise<Authenti
   return user;
 }
 
+export type AppActivationProfile = {
+  firstName: string;
+  middleName: string | null;
+  lastName: string;
+  phoneNumber: string;
+  alternativePhone: string | null;
+  countryCode: string;
+  county: string | null;
+  city: string | null;
+  physicalAddress: string | null;
+  postalAddress: string | null;
+  occupation: string | null;
+  preferredContactMethod: 'email' | 'phone';
+};
+
+export async function activateAssetPassApp(
+  profile: AppActivationProfile,
+  termsAccepted: boolean,
+  privacyNoticeAcknowledged: boolean,
+): Promise<AuthenticatedUser> {
+  const response = await apiFetch('/auth/application-entitlements/assetpass-app/opt-in', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ profile, termsAccepted, privacyNoticeAcknowledged }),
+  });
+  const payload = await readPayload<{ message?: unknown }>(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(payload, 'Unable to enable AssetPass App. Please review your details and try again.'));
+  }
+  return refreshAuthenticatedIdentity();
+}
+
 export async function optInMarketplace(): Promise<void> {
   const response = await apiFetch("/auth/application-entitlements/marketplace/opt-in", {
     method: "POST",
