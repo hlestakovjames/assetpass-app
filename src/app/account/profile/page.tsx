@@ -125,7 +125,7 @@ function ProfileEditor({ user }: { user: NonNullable<ReturnType<typeof useAuth>[
                 <input maxLength={200} className={inputClass} value={profile.postalAddress ?? ""} onChange={(e) => update("postalAddress", e.target.value)} />
               </label>
             </div>
-            {(user.profile.county || user.profile.city) && (
+            {user.profile && (user.profile.county || user.profile.city) && (
               <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
                 <span className="font-medium text-slate-800">Saved location:</span>{" "}
                 {[user.profile.city, user.profile.county].filter(Boolean).join(", ")}
