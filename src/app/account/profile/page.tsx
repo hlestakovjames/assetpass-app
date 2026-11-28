@@ -196,7 +196,7 @@ function ProfileEditor({ user }: { user: NonNullable<ReturnType<typeof useAuth>[
                   setRegions([]);
                   setCities([]);
                   setLocationError("");
-                  if (next) update("countryName", next.name as never);
+                  if (next) update("countryName", next.name);
                 }}>
                   {countries.length === 0 && <option value={profile.countryCode}>{profile.countryCode}</option>}
                   {countries.map((country) => <option key={country.iso2} value={country.iso2}>{country.name}</option>)}
