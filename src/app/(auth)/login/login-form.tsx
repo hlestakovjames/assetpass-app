@@ -31,7 +31,17 @@ export function LoginForm() {
 
     try {
       const result = await login(normalizedEmail, password);
-      router.replace(result.user.defaultWorkspace?.href ?? "/account");
+      const requestedReturnTo = new URLSearchParams(window.location.search).get("returnTo");
+      const safeReturnTo = requestedReturnTo && requestedReturnTo.startsWith("/") &&
+        !requestedReturnTo.startsWith("//") && !requestedReturnTo.includes("\\") &&
+        !/[\r\n]/.test(requestedReturnTo)
+        ? requestedReturnTo
+        : null;
+      const needsAppActivation = result.user.applicationEntitlements?.marketplace.active === true &&
+        result.user.applicationEntitlements?.assetpassApp.active !== true;
+      router.replace(safeReturnTo ?? (
+        needsAppActivation ? "/account/activate-app" : result.user.defaultWorkspace?.href ?? "/account"
+      ));
     } catch (err) {
       setError(
         err instanceof Error
