@@ -10,7 +10,7 @@ type EditableProfile = ProfileUpdateInput;
 
 function initialProfile(user: NonNullable<ReturnType<typeof useAuth>["user"]>): EditableProfile {
   const current = user.profile;
-  const parts = (user.fullName ?? "").trim().split(/\\s+/).filter(Boolean);
+  const parts = (user.fullName ?? "").trim().split(/\s+/).filter(Boolean);
   return {
     firstName: current?.firstName ?? parts[0] ?? "",
     middleName: current?.middleName ?? (parts.length > 2 ? parts.slice(1, -1).join(" ") : ""),
