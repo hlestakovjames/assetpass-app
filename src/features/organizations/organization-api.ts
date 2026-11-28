@@ -102,11 +102,11 @@ export const organizationApi = {
     request<OrganizationMarketplaceParticipation>(`/organizations/${organizationId}/marketplace/participation`),
   optInOrganizationMarketplace: (organizationId: string, consentVersion: string) =>
     request<{ active: boolean; grantedAt: string }>(`/organizations/${organizationId}/application-entitlements/marketplace/opt-in`, {
-      method: "POST", body: JSON.stringify({ acknowledgementAccepted: true, consentVersion, sourceApplication: "assetpass_app" }),
+      method: "POST", body: JSON.stringify({ acknowledgementAccepted: true, consentVersion }),
     }),
   revokeOrganizationMarketplace: (organizationId: string, reason: string) =>
     request<{ active: boolean; revoked: boolean }>(`/organizations/${organizationId}/application-entitlements/marketplace/revoke`, {
-      method: "POST", body: JSON.stringify({ reason, sourceApplication: "assetpass_app" }),
+      method: "POST", body: JSON.stringify({ reason }),
     }),
   grantMarketplaceRepresentative: (organizationId: string, input: {
     userId: string; authorityBasis: MarketplaceAuthorityBasis; authorityReference?: string;
