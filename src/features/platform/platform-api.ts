@@ -54,6 +54,21 @@ export type PlatformOrganizationEvidenceBundle = {
   requiredEvidenceTypes: string[];
   evidence: PlatformOrganizationEvidence[];
 };
+export type PlatformRoleDefinition = {
+  role: string;
+  level: number;
+  description: string;
+};
+
+export type PlatformRoleAssignment = {
+  id: string;
+  role: string;
+  assignedAt: string;
+  reason: string | null;
+  user: Pick<PlatformUser, "id" | "fullName" | "email" | "status"> | null;
+  permissionKeys: string[];
+};
+
 export type PlatformPermission = {
   id: string;
   key: string;
@@ -113,5 +128,21 @@ export const platformApi = {
     request<{ userId: string; permissionKeys: string[] }>(`/platform/administrators/${userId}/permissions`, {
       method: "PUT",
       body: JSON.stringify({ permissionKeys }),
+    }),
+  roleCatalog: () => request<PlatformRoleDefinition[]>("/platform/roles"),
+  roleAssignments: () => request<PlatformRoleAssignment[]>("/platform/role-assignments"),
+  assignRole: (userId: string, role: string, reason: string) =>
+    request<{ id: string; userId: string; role: string }>("/platform/role-assignments", {
+      method: "POST", body: JSON.stringify({ userId, role, reason }),
+    }),
+  revokeRole: (roleId: string, reason: string) =>
+    request<{ id: string; revoked: boolean }>(`/platform/role-assignments/${roleId}`, {
+      method: "DELETE", body: JSON.stringify({ reason }),
+    }),
+  roleAssignmentPermissions: (roleId: string) =>
+    request<Array<Pick<PlatformPermission, "key" | "name">>>(`/platform/role-assignments/${roleId}/permissions`),
+  replaceRoleAssignmentPermissions: (roleId: string, permissionKeys: string[]) =>
+    request<{ id: string; permissionKeys: string[] }>(`/platform/role-assignments/${roleId}/permissions`, {
+      method: "PUT", body: JSON.stringify({ permissionKeys }),
     }),
 };
