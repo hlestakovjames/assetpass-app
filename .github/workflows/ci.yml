@@ -114,3 +114,11 @@ jobs:
             cat /tmp/assetpass-marketplace.log || true
             exit 1
           }
+
+      - name: Verify individual profile browser workflow
+        run: |
+          node tests/session-proxy/profile-editor.mjs || {
+            cat /tmp/assetpass-auth-mock.log || true
+            cat /tmp/assetpass-app.log || true
+            exit 1
+          }
