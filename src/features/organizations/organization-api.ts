@@ -28,6 +28,7 @@ export type OrganizationWorkspace = {
   };
   membership: { id: string; status: OrganizationMembershipStatus; joinedAt: string | null };
   roles: Array<{ key: string; name: string }>;
+  governancePosition?: 'founding_owner' | null;
   permissions: string[];
 };
 
@@ -37,6 +38,7 @@ export type OrganizationMember = {
   joinedAt: string | null;
   createdAt: string;
   user: { id: string; fullName: string; email: string; status: "active" | "inactive" | "suspended" } | null;
+  governancePosition?: 'founding_owner' | null;
   roles: Array<{ key: string; name: string }>;
 };
 
