@@ -21,6 +21,7 @@ export function RolesPermissionsManagement() {
   const [assignRole, setAssignRole] = useState("");
   const [assignmentReason, setAssignmentReason] = useState("");
   const [revocationReason, setRevocationReason] = useState("");
+  const [permissionChangeReason, setPermissionChangeReason] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -145,8 +146,13 @@ export function RolesPermissionsManagement() {
     if (!selectedAssignment || selectedAssignment.role === "Global Administrator") return;
     setSaving(true); setError(""); setNotice("");
     try {
-      await platformApi.replaceRoleAssignmentPermissions(selectedAssignment.id, selectedKeys);
+      if (!permissionChangeReason.trim()) {
+        setError("Provide a reason for changing delegated platform permissions.");
+        return;
+      }
+      await platformApi.replaceRoleAssignmentPermissions(selectedAssignment.id, selectedKeys, permissionChangeReason.trim());
       await reload();
+      setPermissionChangeReason("");
       setNotice("Delegated platform permissions saved and audited.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save delegated permissions.");
@@ -245,10 +251,11 @@ export function RolesPermissionsManagement() {
               <>
                 <h2 className="text-lg font-semibold">Delegated permissions</h2>
                 <p className="mt-1 text-sm text-slate-500">{selectedAssignment.role} · {selectedAssignment.user?.fullName ?? "Selected user"}</p>
+                {selectedAssignment.role === "Department/Business Unit Manager" && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Until platform department scoping is implemented, this role is limited to aggregate overview and asset analytics permissions. The API rejects broader grants.</p>}
                 <div className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-200">
                   {platformPermissions.map((permission) => (
                     <label key={permission.key} className="flex cursor-pointer items-start gap-3 p-4 hover:bg-slate-50">
-                      <input type="checkbox" checked={selectedKeys.includes(permission.key)} onChange={(event) => togglePermission(permission.key, event.target.checked)} className="mt-1 h-4 w-4 rounded border-slate-300 accent-teal-700" />
+                      <input type="checkbox" checked={selectedKeys.includes(permission.key)} disabled={selectedAssignment.role === "Department/Business Unit Manager" && !["platform.overview.view", "platform.analytics.assets.view"].includes(permission.key)} onChange={(event) => togglePermission(permission.key, event.target.checked)} className="mt-1 h-4 w-4 rounded border-slate-300 accent-teal-700 disabled:cursor-not-allowed disabled:opacity-40" />
                       <span>
                         <span className="block text-sm font-semibold">{permission.name}</span>
                         <span className="mt-1 block text-xs text-slate-500">{permission.description}</span>
@@ -257,9 +264,10 @@ export function RolesPermissionsManagement() {
                     </label>
                   ))}
                 </div>
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+                <label className="mt-5 block"><span className="text-xs font-medium text-slate-600">Reason for permission change</span><textarea value={permissionChangeReason} onChange={(event) => setPermissionChangeReason(event.target.value)} rows={2} maxLength={500} placeholder="Explain why these permissions are required…" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                   <p className="text-xs text-slate-500">{selectedKeys.length} permission(s) selected</p>
-                  <button disabled={saving} onClick={() => void savePermissions()} className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Saving…" : "Save permissions"}</button>
+                  <button disabled={saving || !permissionChangeReason.trim()} onClick={() => void savePermissions()} className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Saving…" : "Save permissions"}</button>
                 </div>
                 <div className="mt-6 border-t border-slate-200 pt-5">
                   <label className="block"><span className="text-xs font-medium text-slate-600">Revocation reason</span><textarea value={revocationReason} onChange={(event) => setRevocationReason(event.target.value)} rows={2} maxLength={500} placeholder="Required for revocation…" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></label>
