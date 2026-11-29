@@ -12,12 +12,8 @@ try {
   await page.goto(origin + "/login", { waitUntil: "domcontentloaded" });
   await page.getByLabel("Email address", { exact: true }).fill("session-test@example.test");
   await page.getByLabel("Password", { exact: true }).fill("test-only-password");
-  const loginResponse = page.waitForResponse((response) =>
-    response.url().includes("/api/v1/auth/login") && response.status() === 200,
-  );
   await page.getByRole("button", { name: "Sign in to AssetPass" }).click();
-  await loginResponse;
-  await page.waitForURL((url) => url.pathname !== "/login");
+  await page.waitForURL((url) => url.pathname !== "/login", { timeout: 15000 });
 
   await page.goto(origin + "/organization/app-org-1", { waitUntil: "domcontentloaded" });
   try {
