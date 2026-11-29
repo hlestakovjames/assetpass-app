@@ -63,13 +63,15 @@ try {
   await page.getByRole("status").filter({ hasText: "Organisation Marketplace participation is now active." }).waitFor();
   await page.getByText("Marketplace active", { exact: true }).waitFor();
 
-  page.once("dialog", async (dialog) => {
+  const acceptOptOutDialogs = async (dialog) => {
     if (dialog.type() === "prompt") await dialog.accept("Organization withdrew participation.");
     else await dialog.accept();
-  });
+  };
+  page.on("dialog", acceptOptOutDialogs);
   await page.getByRole("button", { name: "Turn off Marketplace participation" }).click();
   await page.getByRole("status").filter({ hasText: "Organisation Marketplace participation was turned off" }).waitFor();
   await page.getByText("Not participating", { exact: true }).waitFor();
+  page.off("dialog", acceptOptOutDialogs);
 
   await page.getByLabel(/I am authorised to make this participation decision/).check();
   await page.getByRole("button", { name: "Enable organisation Marketplace participation" }).click();
