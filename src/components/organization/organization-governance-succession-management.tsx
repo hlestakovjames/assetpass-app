@@ -25,10 +25,14 @@ export function OrganizationGovernanceSuccessionManagement({ organizationId, gov
 
   useEffect(() => {
     let active = true;
-    reload().catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load governance succession."); })
+    Promise.all([organizationApi.foundingOwnerSuccession(organizationId), organizationApi.members(organizationId)])
+      .then(([succession, nextMembers]) => {
+        if (active) { setHistory(succession.history); setCurrentOwnerId(succession.currentAppointment?.userId ?? null); setMembers(nextMembers); }
+      })
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load governance succession."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [reload]);
+  }, [organizationId]);
 
   async function run(action: () => Promise<unknown>, message: string) {
     setSaving(true); setError(""); setNotice("");
