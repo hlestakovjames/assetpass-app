@@ -141,8 +141,8 @@ export const platformApi = {
     }),
   roleAssignmentPermissions: (roleId: string) =>
     request<Array<Pick<PlatformPermission, "key" | "name">>>(`/platform/role-assignments/${roleId}/permissions`),
-  replaceRoleAssignmentPermissions: (roleId: string, permissionKeys: string[]) =>
+  replaceRoleAssignmentPermissions: (roleId: string, permissionKeys: string[], reason: string) =>
     request<{ id: string; permissionKeys: string[] }>(`/platform/role-assignments/${roleId}/permissions`, {
-      method: "PUT", body: JSON.stringify({ permissionKeys }),
+      method: "PUT", body: JSON.stringify({ permissionKeys, reason }),
     }),
 };
