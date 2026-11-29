@@ -57,7 +57,19 @@ try {
   assert.equal(submittedProfile.countryCode, "KE");
   assert.equal(submittedProfile.countryName, "Kenya");
   assert.equal(await page.getByLabel("First name *").inputValue(), "Jamie");
-  process.stdout.write("PASS: authenticated individual profile loads, submits with CSRF and displays the successful update state.\n");
+
+  const logoutStatus = await page.evaluate(async () => {
+    const csrfResponse = await fetch("/api/v1/auth/csrf", { credentials: "include" });
+    const { csrfToken } = await csrfResponse.json();
+    const response = await fetch("/api/v1/auth/logout", {
+      method: "POST",
+      credentials: "include",
+      headers: { "x-csrf-token": csrfToken },
+    });
+    return response.status;
+  });
+  assert.equal(logoutStatus, 204, "profile browser test must release its mock session before the next journey");
+  process.stdout.write("PASS: authenticated individual profile loads, submits with CSRF and displays the successful update state.\\n");
 } finally {
   await context.close();
   await browser.close();
