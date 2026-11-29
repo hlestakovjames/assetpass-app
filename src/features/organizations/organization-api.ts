@@ -46,6 +46,39 @@ export type OrganizationMember = {
   roles: Array<{ key: string; name: string }>;
 };
 
+export type OrganizationMembershipHistory = {
+  membership: {
+    id: string;
+    organizationId: string;
+    userId: string;
+    status: OrganizationMembershipStatus;
+    firstJoinedAt: string | null;
+    createdAt: string;
+  };
+  events: Array<{
+    id: string;
+    eventSequence: number;
+    eventType: string;
+    previousStatus: OrganizationMembershipStatus | null;
+    newStatus: OrganizationMembershipStatus | null;
+    actorUserId: string | null;
+    reason: string | null;
+    metadata: Record<string, unknown> | null;
+    occurredAt: string;
+  }>;
+  roleAssignments: Array<{
+    id: string;
+    role: { id: string; key: string; name: string };
+    assignedByUserId: string | null;
+    assignedAt: string;
+    revokedByUserId: string | null;
+    revokedAt: string | null;
+    revocationReason: string | null;
+    isRevoked: boolean;
+    isEffective: boolean;
+  }>;
+};
+
 export type OrganizationRoleDefinition = {
   id: string;
   key: string;
@@ -137,6 +170,8 @@ export const organizationApi = {
   mine: () => request<OrganizationContext[]>("/organizations/mine"),
   workspace: (organizationId: string) => request<OrganizationWorkspace>(`/organizations/${organizationId}`),
   members: (organizationId: string) => request<OrganizationMember[]>(`/organizations/${organizationId}/members`),
+  membershipHistory: (organizationId: string, membershipId: string) =>
+    request<OrganizationMembershipHistory>(`/organizations/${organizationId}/members/${membershipId}/history`),
   roles: (organizationId: string) => request<OrganizationRoleDefinition[]>(`/organizations/${organizationId}/roles`),
   invite: (organizationId: string, email: string, roleKey: string, reason: string) =>
     request<{ id: string; status: OrganizationMembershipStatus; email: string; fullName: string; role: string }>(`/organizations/${organizationId}/invitations`, {
