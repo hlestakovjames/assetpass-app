@@ -85,16 +85,23 @@ jobs:
           npm run dev -- -H 0.0.0.0 -p 3002 > /tmp/assetpass-marketplace.log 2>&1 &
       - name: Wait for both applications
         run: |
+          ready=0
           for attempt in $(seq 1 120); do
-            if curl -fsS http://app.localhost:3000/login >/dev/null \
-              && curl -fsS http://marketplace.localhost:3002/ >/dev/null \
-              && curl -fsS http://app.localhost:3000/api/v1/auth/csrf -H "Origin: http://app.localhost:3000" >/dev/null \
-              && curl -fsS http://marketplace.localhost:3002/api/v1/auth/csrf -H "Origin: http://marketplace.localhost:3002" >/dev/null; then
-              exit 0
+            app_page="$(curl -sS -o /dev/null -w '%{http_code}' http://app.localhost:3000/session-probe.html || true)"
+            marketplace_page="$(curl -sS -o /dev/null -w '%{http_code}' http://marketplace.localhost:3002/session-probe.html || true)"
+            app_csrf="$(curl -sS -o /dev/null -w '%{http_code}' http://app.localhost:3000/api/v1/auth/csrf -H "Origin: http://app.localhost:3000" || true)"
+            marketplace_csrf="$(curl -sS -o /dev/null -w '%{http_code}' http://marketplace.localhost:3002/api/v1/auth/csrf -H "Origin: http://marketplace.localhost:3002" || true)"
+            if [[ "$app_page" == "200" && "$marketplace_page" == "200" && "$app_csrf" == "200" && "$marketplace_csrf" == "200" ]]; then
+              ready=1
+              break
             fi
             sleep 2
           done
-          echo "Applications did not become ready."
+          if [[ "$ready" == "1" ]]; then
+            echo "Both applications and their same-origin CSRF endpoints are ready."
+            exit 0
+          fi
+          echo "Applications did not become ready (App page=$app_page, Marketplace page=$marketplace_page, App CSRF=$app_csrf, Marketplace CSRF=$marketplace_csrf)."
           cat /tmp/assetpass-auth-mock.log || true
           cat /tmp/assetpass-app.log || true
           cat /tmp/assetpass-marketplace.log || true
