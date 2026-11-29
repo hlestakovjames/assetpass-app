@@ -40,7 +40,7 @@ export function RolesPermissionsManagement() {
     [roles],
   );
   const eligibleUsers = useMemo(
-    () => users.filter((user) => user.status === "active"),
+    () => users.filter((user) => user.status === "active" && user.approvalStatus === "approved"),
     [users],
   );
 
@@ -79,7 +79,7 @@ export function RolesPermissionsManagement() {
         setPermissions(permissionList);
         const firstDelegated = assignmentList.find((item) => item.role !== "Global Administrator");
         setSelectedRoleId(firstDelegated?.id ?? assignmentList[0]?.id ?? "");
-        const firstEligible = userList.find((user) => user.status === "active");
+        const firstEligible = userList.find((user) => user.status === "active" && user.approvalStatus === "approved");
         setAssignUserId(firstEligible?.id ?? "");
         setAssignRole(roleList.find((item) => item.role === "Central Platform Administrator")?.role
           ?? roleList.find((item) => item.role !== "Global Administrator")?.role
