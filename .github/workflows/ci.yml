@@ -130,3 +130,11 @@ jobs:
             cat /tmp/assetpass-app.log || true
             exit 1
           }
+
+      - name: Verify protected Global Administrator succession invitation workflow
+        run: |
+          node tests/session-proxy/global-administrator-succession.mjs || {
+            cat /tmp/assetpass-auth-mock.log || true
+            cat /tmp/assetpass-app.log || true
+            exit 1
+          }
