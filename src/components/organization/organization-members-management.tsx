@@ -2,22 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { organizationApi, type OrganizationMember, type OrganizationRoleDefinition, type OrganizationWorkspace } from "@/features/organizations/organization-api";
+import { organizationApi, type OrganizationMember, type OrganizationPermission, type OrganizationRoleDefinition, type OrganizationWorkspace } from "@/features/organizations/organization-api";
 import { useAuth } from "@/features/authentication/auth-provider";
-
-const roleOptions = [
-  { key: "asset_manager", label: "Asset Manager" },
-  { key: "department_manager", label: "Department Manager" },
-  { key: "technician", label: "Technician" },
-  { key: "asset_custodian", label: "Asset Custodian" },
-  { key: "auditor", label: "Auditor" },
-];
 
 export function OrganizationMembersManagement({ organizationId }: { organizationId: string }) {
   const { user } = useAuth();
   const [workspace, setWorkspace] = useState<OrganizationWorkspace | null>(null);
   const [members, setMembers] = useState<OrganizationMember[]>([]);
   const [roleCatalog, setRoleCatalog] = useState<OrganizationRoleDefinition[]>([]);
+  const [permissionCatalog, setPermissionCatalog] = useState<OrganizationPermission[]>([]);
+  const [customRoleKey, setCustomRoleKey] = useState("");
+  const [customRoleName, setCustomRoleName] = useState("");
+  const [customRoleDescription, setCustomRoleDescription] = useState("");
+  const [editingRoleId, setEditingRoleId] = useState<string | null>(null);
+  const [editingPermissionKeys, setEditingPermissionKeys] = useState<string[]>([]);
+  const [permissionChangeReason, setPermissionChangeReason] = useState("");
+  const [inviteReason, setInviteReason] = useState("");
   const [email, setEmail] = useState("");
   const [roleKey, setRoleKey] = useState("asset_manager");
   const [loading, setLoading] = useState(true);
@@ -33,9 +33,13 @@ export function OrganizationMembersManagement({ organizationId }: { organization
     const nextRoles = nextWorkspace.permissions.includes("organization.roles.read")
       ? await organizationApi.roles(organizationId)
       : [];
+    const nextPermissions = nextWorkspace.permissions.includes("organization.roles.manage")
+      ? await organizationApi.permissions(organizationId)
+      : [];
     setWorkspace(nextWorkspace);
     setMembers(nextMembers);
     setRoleCatalog(nextRoles);
+    setPermissionCatalog(nextPermissions);
   }, [organizationId]);
 
   useEffect(() => {
@@ -45,10 +49,14 @@ export function OrganizationMembersManagement({ organizationId }: { organization
         const nextRoles = nextWorkspace.permissions.includes("organization.roles.read")
           ? await organizationApi.roles(organizationId)
           : [];
+        const nextPermissions = nextWorkspace.permissions.includes("organization.roles.manage")
+          ? await organizationApi.permissions(organizationId)
+          : [];
         if (active) {
           setWorkspace(nextWorkspace);
           setMembers(nextMembers);
           setRoleCatalog(nextRoles);
+          setPermissionCatalog(nextPermissions);
         }
       })
       .catch((reason: unknown) => {
@@ -62,10 +70,12 @@ export function OrganizationMembersManagement({ organizationId }: { organization
 
   async function invite() {
     if (!email.trim()) { setError("Enter the email address of an existing AssetPass user."); return; }
+    if (inviteReason.trim().length < 5) { setError("Provide a reason for the invitation."); return; }
     setSaving(true); setError(""); setNotice("");
     try {
-      const invitation = await organizationApi.invite(organizationId, email.trim(), roleKey);
+      const invitation = await organizationApi.invite(organizationId, email.trim(), roleKey, inviteReason.trim());
       setEmail("");
+      setInviteReason("");
       await reload();
       setNotice(`Invitation created for ${invitation.fullName} (${invitation.email}). They must sign in and accept it before organization access becomes active.`);
     } catch (reason) {
@@ -74,13 +84,15 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   }
 
   async function changeRole(member: OrganizationMember, nextRole: string) {
+    const reason = window.prompt("Reason for changing this member's operational role:")?.trim();
+    if (!reason || reason.length < 5) return;
     setSaving(true); setError(""); setNotice("");
     try {
-      await organizationApi.changeMemberRole(organizationId, member.id, nextRole);
+      await organizationApi.changeMemberRole(organizationId, member.id, nextRole, reason);
       await reload();
-      setNotice("Organization role updated.");
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to update this member's role.");
+      setNotice("Organization role updated and audited.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update this member's role.");
     } finally { setSaving(false); }
   }
 
@@ -96,6 +108,63 @@ export function OrganizationMembersManagement({ organizationId }: { organization
       setError(reason instanceof Error ? reason.message : "Unable to update membership status.");
     } finally { setSaving(false); }
   }
+
+  async function createCustomRole() {
+    if (customRoleKey.trim().length < 2 || customRoleName.trim().length < 2) {
+      setError("Enter a valid custom role key and display name.");
+      return;
+    }
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await organizationApi.createRole(organizationId, {
+        key: customRoleKey.trim().toLowerCase(),
+        name: customRoleName.trim(),
+        description: customRoleDescription.trim() || undefined,
+      });
+      setCustomRoleKey(""); setCustomRoleName(""); setCustomRoleDescription("");
+      await reload();
+      setNotice("Custom organization role created. Configure its permissions before assigning it.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to create custom role."); }
+    finally { setSaving(false); }
+  }
+
+  function beginEditRole(role: OrganizationRoleDefinition) {
+    setEditingRoleId(role.id);
+    setEditingPermissionKeys(role.permissions.map((permission) => permission.key));
+    setPermissionChangeReason("");
+  }
+
+  async function saveCustomRolePermissions() {
+    if (!editingRoleId || permissionChangeReason.trim().length < 5) {
+      setError("Provide a reason for changing this custom role's permissions.");
+      return;
+    }
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await organizationApi.replaceRolePermissions(organizationId, editingRoleId, editingPermissionKeys, permissionChangeReason.trim());
+      await reload();
+      setEditingRoleId(null); setEditingPermissionKeys([]); setPermissionChangeReason("");
+      setNotice("Custom role permissions updated and audited.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to update custom role permissions."); }
+    finally { setSaving(false); }
+  }
+
+  async function deactivateCustomRole(role: OrganizationRoleDefinition) {
+    const reason = window.prompt("Reason for deactivating the custom role " + role.name + ":")?.trim();
+    if (!reason || reason.length < 5) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await organizationApi.deactivateRole(organizationId, role.id, reason);
+      await reload();
+      if (editingRoleId === role.id) setEditingRoleId(null);
+      setNotice("Custom role deactivated.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to deactivate custom role."); }
+    finally { setSaving(false); }
+  }
+
+  const assignableRoles = roleCatalog.filter((role) =>
+    role.isActive !== false && !["organization_owner", "organization_admin", "organization_member"].includes(role.key)
+  );
 
   const canManage = Boolean(workspace?.permissions.includes("organization.members.manage"));
   const canManageRoles = Boolean(workspace?.permissions.includes("organization.roles.manage"));
