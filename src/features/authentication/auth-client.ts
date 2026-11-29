@@ -53,6 +53,8 @@ export type AuthenticatedUser = {
     phoneNumber: string;
     alternativePhone: string | null;
     countryCode: string;
+    regionId: string | null;
+    cityId: string | null;
     county: string | null;
     city: string | null;
     physicalAddress: string | null;
@@ -390,6 +392,9 @@ export type ProfileUpdateInput = {
   phoneNumber: string;
   alternativePhone?: string | null;
   countryCode: string;
+  countryName?: string;
+  county?: string | null;
+  city?: string | null;
   physicalAddress?: string | null;
   postalAddress?: string | null;
   occupation?: string | null;
@@ -536,6 +541,7 @@ export type RegistrationInput = {
   phoneNumber: string;
   alternativePhone?: string;
   countryCode?: string;
+  countryName?: string;
   county?: string;
   city?: string;
   physicalAddress?: string;
@@ -689,6 +695,7 @@ export type OrganizationOnboardingInput = {
   website?: string;
   description?: string;
   countryCode?: string;
+  countryName?: string;
   county?: string;
   city?: string;
   physicalAddress: string;
