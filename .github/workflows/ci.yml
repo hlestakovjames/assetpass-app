@@ -40,7 +40,7 @@ jobs:
         run: npm run build
 
   browser-session-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: Check out App source
