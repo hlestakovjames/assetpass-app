@@ -28,6 +28,27 @@ export type OrganizationWorkspace = {
   permissions: string[];
 };
 
+export type OrganizationProfile = {
+  id: string;
+  displayName: string;
+  category: string;
+  contactEmail: string;
+  contactPhone: string | null;
+  website: string | null;
+  description: string | null;
+  countryCode: string;
+  county: string | null;
+  city: string | null;
+  physicalAddress: string | null;
+  postalAddress: string | null;
+  postalCode: string | null;
+  updatedAt: string;
+};
+
+export type UpdateOrganizationProfileInput = Partial<Omit<OrganizationProfile, "id" | "updatedAt">> & {
+  countryName?: string;
+};
+
 export type OrganizationPermission = {
   id: string;
   key: string;
@@ -170,6 +191,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const organizationApi = {
   mine: () => request<OrganizationContext[]>("/organizations/mine"),
   workspace: (organizationId: string) => request<OrganizationWorkspace>(`/organizations/${organizationId}`),
+  organizationProfile: (organizationId: string) =>
+    request<OrganizationProfile>(`/organizations/${organizationId}/profile`),
+  updateOrganizationProfile: (organizationId: string, input: UpdateOrganizationProfileInput) =>
+    request<OrganizationProfile>(`/organizations/${organizationId}/profile`, {
+      method: "PATCH", body: JSON.stringify(input),
+    }),
   members: (organizationId: string) => request<OrganizationMember[]>(`/organizations/${organizationId}/members`),
   membershipHistory: (organizationId: string, membershipId: string) =>
     request<OrganizationMembershipHistory>(`/organizations/${organizationId}/members/${membershipId}/history`),
