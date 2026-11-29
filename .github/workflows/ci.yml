@@ -146,3 +146,6 @@ jobs:
             cat /tmp/assetpass-app.log || true
             exit 1
           }
+
+      - name: Verify App BFF host, origin, cookie and body protections
+        run: node tests/api-proxy-smoke.mjs
