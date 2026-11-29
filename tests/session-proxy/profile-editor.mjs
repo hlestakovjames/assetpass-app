@@ -34,7 +34,7 @@ try {
       method: "POST",
       credentials: "include",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: "app@example.test", password: "test-only-password" }),
+      body: JSON.stringify({ email: "session-test@example.test", password: "test-only-password" }),
     });
     return { status: response.status, body: await response.json() };
   });
