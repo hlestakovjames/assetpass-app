@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAuth } from "@/features/authentication/auth-provider";
 import Link from "next/link";
 import { organizationApi, type OrganizationWorkspace } from "@/features/organizations/organization-api";
 import { MobileWorkspaceNavigation } from "@/components/shared/mobile-workspace-navigation";
@@ -12,16 +13,28 @@ import { OrganizationFoundingOwnerSuccessionInbox } from "@/components/organizat
 import { OrganizationProfileManagement } from "@/components/organization/organization-profile-management";
 
 export function OrganizationWorkspaceDashboard({ organizationId }: { organizationId: string }) {
+  const { status } = useAuth();
   const [workspace, setWorkspace] = useState<OrganizationWorkspace | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (status === "loading") return;
+    if (status !== "authenticated") {
+      setError("Sign in to open this organization workspace.");
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
     organizationApi.workspace(organizationId)
-      .then(setWorkspace)
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Unable to open this organization workspace."))
-      .finally(() => setLoading(false));
-  }, [organizationId]);
+      .then((value) => { if (active) setWorkspace(value); })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : "Unable to open this organization workspace.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [organizationId, status]);
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
