@@ -102,6 +102,21 @@ try {
   assert.equal(appRefreshAfterRefresh.value, "app-refresh-2");
   assert.equal(marketplaceRefreshBeforeRefresh.value, "marketplace-refresh-1");
 
+  const invalidAppCsrf = await appPage.evaluate(async () => {
+    const response = await fetch("/api/v1/auth/refresh", {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-CSRF-Token": "invalid-app-csrf-token" },
+    });
+    return response.status;
+  });
+  assert.equal(invalidAppCsrf, 403, "App refresh must reject an invalid CSRF token");
+  assert.equal(
+    (await context.cookies(`${appOrigin}/api/v1/auth/me`)).find((cookie) => cookie.name === "assetpass_refresh").value,
+    "app-refresh-2",
+    "A rejected App refresh must not rotate the refresh cookie",
+  );
+
   const marketplaceAccessAfterRefresh = await refresh(marketplacePage);
   assert.equal(marketplaceAccessAfterRefresh, "marketplace-access-2");
   const marketplaceCookiesAfterRefresh = await context.cookies(`${marketplaceOrigin}/api/v1/auth/me`);
@@ -113,6 +128,21 @@ try {
     (await context.cookies(`${appOrigin}/api/v1/auth/me`))
       .find((cookie) => cookie.name === "assetpass_refresh").value,
     "app-refresh-2",
+  );
+
+  const invalidMarketplaceCsrf = await marketplacePage.evaluate(async () => {
+    const response = await fetch("/api/v1/auth/refresh", {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-CSRF-Token": "invalid-marketplace-csrf-token" },
+    });
+    return response.status;
+  });
+  assert.equal(invalidMarketplaceCsrf, 403, "Marketplace refresh must reject an invalid CSRF token");
+  assert.equal(
+    (await context.cookies(`${marketplaceOrigin}/api/v1/auth/me`)).find((cookie) => cookie.name === "assetpass_refresh").value,
+    "marketplace-refresh-2",
+    "A rejected Marketplace refresh must not rotate the refresh cookie",
   );
 
   await logout(appPage);
