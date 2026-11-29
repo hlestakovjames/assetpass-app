@@ -55,6 +55,17 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    if (!evidenceBundle || !accessRequest?.expiresAt) return;
+    const remaining = Date.parse(accessRequest.expiresAt) - Date.now();
+    const timeout = window.setTimeout(() => {
+      setEvidenceBundle(null);
+      setDownloadUrls({});
+      setEvidenceError("Your approved evidence access has expired. Request a new grant to continue.");
+    }, Math.max(remaining, 0));
+    return () => window.clearTimeout(timeout);
+  }, [evidenceBundle, accessRequest?.expiresAt]);
+
   const filtered = useMemo(() => organizations.filter((organization) => {
     const matchesStatus = statusFilter === "all" || organization.status === statusFilter;
     const term = query.trim().toLowerCase();
