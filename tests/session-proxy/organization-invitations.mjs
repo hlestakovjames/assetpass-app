@@ -10,8 +10,12 @@ try {
   await page.goto(origin + "/login", { waitUntil: "domcontentloaded" });
   await page.getByLabel("Email address", { exact: true }).fill("session-test@example.test");
   await page.getByLabel("Password", { exact: true }).fill("test-only-password");
+  const authenticatedIdentity = page.waitForResponse((response) =>
+    response.url().includes("/api/v1/auth/me") && response.status() === 200,
+  );
   await page.getByRole("button", { name: "Sign in to AssetPass" }).click();
   await page.waitForURL((url) => url.pathname !== "/login");
+  await authenticatedIdentity;
 
   await page.goto(origin + "/organization/overview", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Your organizations" }).waitFor();
