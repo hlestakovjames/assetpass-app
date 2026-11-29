@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { organizationApi, type OrganizationMember, type OrganizationPermission, type OrganizationRoleDefinition, type OrganizationWorkspace } from "@/features/organizations/organization-api";
+import { organizationApi, type OrganizationMember, type OrganizationPermission, type OrganizationRoleDefinition, type OrganizationWorkspace, type OrganizationMembershipHistory } from "@/features/organizations/organization-api";
 import { useAuth } from "@/features/authentication/auth-provider";
 
 export function OrganizationMembersManagement({ organizationId }: { organizationId: string }) {
@@ -11,6 +11,8 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   const [members, setMembers] = useState<OrganizationMember[]>([]);
   const [roleCatalog, setRoleCatalog] = useState<OrganizationRoleDefinition[]>([]);
   const [permissionCatalog, setPermissionCatalog] = useState<OrganizationPermission[]>([]);
+  const [membershipHistories, setMembershipHistories] = useState<Record<string, OrganizationMembershipHistory>>({});
+  const [historyLoadingId, setHistoryLoadingId] = useState<string | null>(null);
   const [customRoleKey, setCustomRoleKey] = useState("");
   const [customRoleName, setCustomRoleName] = useState("");
   const [customRoleDescription, setCustomRoleDescription] = useState("");
@@ -68,6 +70,27 @@ export function OrganizationMembersManagement({ organizationId }: { organization
       });
     return () => { active = false; };
   }, [organizationId]);
+
+  async function viewMembershipHistory(member: OrganizationMember) {
+    if (membershipHistories[member.id]) {
+      setMembershipHistories((current) => {
+        const next = { ...current };
+        delete next[member.id];
+        return next;
+      });
+      return;
+    }
+    setHistoryLoadingId(member.id);
+    setError("");
+    try {
+      const history = await organizationApi.membershipHistory(organizationId, member.id);
+      setMembershipHistories((current) => ({ ...current, [member.id]: history }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load membership history.");
+    } finally {
+      setHistoryLoadingId(null);
+    }
+  }
 
   async function invite() {
     if (!email.trim()) { setError("Enter the email address of an existing AssetPass user."); return; }
@@ -206,6 +229,36 @@ export function OrganizationMembersManagement({ organizationId }: { organization
                       </div>
                       {canAssignRoles && member.status === "active" && member.user?.id !== user?.id && <select aria-label={`Role for ${member.user?.fullName ?? "member"}`} disabled={saving} value={member.roles[0]?.key ?? ""} onChange={(event) => void changeRole(member, event.target.value)} className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"><option value="">Assign operational role</option>{member.roles.filter((assignedRole) => !assignableRoles.some((option) => option.key === assignedRole.key)).map((assignedRole) => <option key={assignedRole.key} value={assignedRole.key} disabled>Legacy: {assignedRole.name} (not assignable)</option>)}{assignableRoles.map((role) => <option key={role.key} value={role.key}>{role.name}</option>)}</select>}
                     </div>
+                    {workspace.permissions.includes("organization.members.read") && <div className="mt-3 border-t border-slate-100 pt-3">
+                      <button type="button" disabled={historyLoadingId === member.id} onClick={() => void viewMembershipHistory(member)} className="text-xs font-semibold text-teal-800 hover:text-teal-950 disabled:opacity-50">
+                        {historyLoadingId === member.id ? "Loading history…" : membershipHistories[member.id] ? "Hide membership history" : "View membership history"}
+                      </button>
+                      {membershipHistories[member.id] && <div className="mt-3 grid gap-4 rounded-lg bg-slate-50 p-3 md:grid-cols-2">
+                        <div>
+                          <h3 className="text-xs font-semibold text-slate-800">Membership events</h3>
+                          <ol className="mt-2 space-y-2">
+                            {membershipHistories[member.id].events.map((event) => <li key={event.id} className="border-l-2 border-teal-300 pl-3">
+                              <p className="text-xs font-semibold text-slate-800">{event.eventType.replaceAll("_", " ")}</p>
+                              <p className="mt-0.5 text-[11px] text-slate-500">{event.previousStatus ?? "—"} → {event.newStatus ?? "—"} · {new Date(event.effectiveAt).toLocaleString()}</p>
+                              {event.reason && <p className="mt-1 text-[11px] leading-4 text-slate-600">{event.reason}</p>}
+                            </li>)}
+                            {membershipHistories[member.id].events.length === 0 && <li className="text-xs text-slate-500">No lifecycle events recorded.</li>}
+                          </ol>
+                        </div>
+                        <div>
+                          <h3 className="text-xs font-semibold text-slate-800">Operational role history</h3>
+                          <ol className="mt-2 space-y-2">
+                            {membershipHistories[member.id].roleAssignments.map((assignment) => <li key={assignment.id} className="border-l-2 border-violet-300 pl-3">
+                              <p className="text-xs font-semibold text-slate-800">{assignment.role.name} <span className={assignment.isEffective ? "text-emerald-700" : "text-slate-500"}>· {assignment.isEffective ? "Effective" : assignment.isRevoked ? "Revoked" : "Not currently effective"}</span></p>
+                              <p className="mt-0.5 text-[11px] text-slate-500">Assigned {new Date(assignment.assignedAt).toLocaleString()}</p>
+                              {assignment.revokedAt && <p className="mt-0.5 text-[11px] text-slate-500">Revoked {new Date(assignment.revokedAt).toLocaleString()}</p>}
+                              {assignment.revocationReason && <p className="mt-1 text-[11px] leading-4 text-slate-600">{assignment.revocationReason}</p>}
+                            </li>)}
+                            {membershipHistories[member.id].roleAssignments.length === 0 && <li className="text-xs text-slate-500">No operational role assignments recorded.</li>}
+                          </ol>
+                        </div>
+                      </div>}
+                    </div>}
                     {member.status === "pending" && member.user?.id === user?.id && <div className="mt-3 flex justify-end"><button disabled={saving} onClick={async () => { setSaving(true); setError(""); setNotice(""); try { await organizationApi.acceptInvitation(organizationId, member.id); await reload(); setNotice("You have joined this organization."); } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to accept this invitation."); } finally { setSaving(false); } }} className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50">Accept invitation</button></div>}
                     {canManage && member.status === "active" && member.governancePosition !== "founding_owner" && <div className="mt-3 flex justify-end"><button disabled={saving} onClick={() => void changeStatus(member, "suspended")} className="rounded-lg border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50 disabled:opacity-50">Suspend member</button><button disabled={saving} onClick={() => void changeStatus(member, "removed")} className="ml-2 rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50">Remove</button></div>}
                     {canManage && member.status === "suspended" && <div className="mt-3 flex justify-end"><button disabled={saving} onClick={() => void changeStatus(member, "active")} className="rounded-lg border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50">Reactivate member</button></div>}
