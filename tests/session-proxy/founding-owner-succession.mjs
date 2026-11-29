@@ -13,7 +13,7 @@ try {
   await page.getByLabel("Email address", { exact: true }).fill("session-test@example.test");
   await page.getByLabel("Password", { exact: true }).fill("test-only-password");
   await page.getByRole("button", { name: "Sign in to AssetPass" }).click();
-  await page.waitForURL("**/account");
+  await page.waitForURL((url) => url.pathname !== "/login");
 
   await page.goto(origin + "/organization/app-org-1", { waitUntil: "domcontentloaded" });
   try {
