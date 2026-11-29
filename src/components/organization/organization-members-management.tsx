@@ -50,7 +50,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
         const nextRoles = nextWorkspace.permissions.includes("organization.roles.read")
           ? await organizationApi.roles(organizationId)
           : [];
-        const nextPermissions = nextWorkspace.permissions.includes("organization.roles.manage")
+        const nextPermissions = nextWorkspace.permissions.includes("organization.roles.permissions.manage")
           ? await organizationApi.permissions(organizationId)
           : [];
         if (active) {
@@ -167,7 +167,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   }
 
   const assignableRoles = roleCatalog.filter((role) =>
-    role.isActive !== false && !["organization_owner", "organization_admin", "organization_member"].includes(role.key)
+    !["organization_owner", "organization_admin", "organization_member"].includes(role.key)
   );
 
   const canManage = Boolean(workspace?.permissions.includes("organization.members.manage"));
