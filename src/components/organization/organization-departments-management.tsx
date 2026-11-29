@@ -29,10 +29,18 @@ export function OrganizationDepartmentsManagement({ organizationId, permissions 
 
   useEffect(() => {
     let active = true;
-    reload().catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load departments."); })
+    Promise.all([organizationApi.departments(organizationId), organizationApi.members(organizationId)])
+      .then(async ([nextDepartments, nextMembers]) => {
+        const rows = await Promise.all(nextDepartments.map(async (department) => {
+          try { return [department.id, await organizationApi.departmentMembers(organizationId, department.id)] as const; }
+          catch { return [department.id, []] as const; }
+        }));
+        if (active) { setDepartments(nextDepartments); setMembers(nextMembers); setDepartmentMembers(Object.fromEntries(rows)); }
+      })
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load departments."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [reload]);
+  }, [organizationId]);
 
   async function createDepartment() {
     setSaving(true); setError(""); setNotice("");
