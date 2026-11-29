@@ -122,7 +122,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const platformApi = {
   organizations: () => request<PlatformOrganization[]>("/platform/organizations"),
   requestSensitiveAccess: (input: {
-    resourceType: "organization_evidence" | "platform_user_directory"; resourceId: string; organizationId: string | null;
+    resourceType: "organization_evidence" | "platform_user_directory" | "platform_organization_directory"; resourceId: string; organizationId: string | null;
     purpose: string; caseReference: string; reason: string; durationMinutes: number;
   }) => request<PlatformSensitiveAccessGrant>("/platform/sensitive-access/requests", {
     method: "POST", body: JSON.stringify(input),
