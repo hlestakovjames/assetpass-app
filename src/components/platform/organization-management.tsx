@@ -202,6 +202,27 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
         ))}
       </div>
       {error && <div className="mb-5"><ErrorNotice message={error} /></div>}
+      {accessRequests.some((item) => item.status === "pending") && (
+        <DataPanel>
+          <h2 className="text-lg font-semibold">Sensitive-access approval queue</h2>
+          <p className="mt-1 text-sm text-slate-500">Private evidence access requires independent approval and expires automatically after the approved duration.</p>
+          <div className="mt-4 space-y-3">
+            {accessRequests.filter((item) => item.status === "pending").map((item) => (
+              <article key={item.id} className="rounded-xl border border-slate-200 p-4">
+                <p className="text-sm font-semibold">Organization evidence · {item.organizationId}</p>
+                <p className="mt-2 text-xs text-slate-600">Purpose: {item.purpose.replaceAll("_", " ")} · Case: {item.caseReference} · Duration: {item.requestedDurationMinutes} minutes</p>
+                <p className="mt-1 text-xs leading-5 text-slate-600">{item.reason}</p>
+                {item.requesterUserId === user?.id
+                  ? <p className="mt-3 text-xs text-amber-700">You requested this access. Another authorized security approver must decide it.</p>
+                  : <div className="mt-3 flex flex-wrap gap-2">
+                    <button onClick={() => void decideSensitiveAccess(item, "approve")} className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white">Approve</button>
+                    <button onClick={() => void decideSensitiveAccess(item, "deny")} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-semibold text-rose-700">Deny</button>
+                  </div>}
+              </article>
+            ))}
+          </div>
+        </DataPanel>
+      )}
       <DataPanel>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-lg font-semibold">{pendingOnly ? "Applications awaiting review" : "Registered organizations"}</h2><p className="mt-1 text-sm text-slate-500">{filtered.length} record(s)</p></div>
@@ -292,7 +313,25 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
                 </section>
                 <p className="text-xs leading-5 text-slate-500">Approving an organisation remains blocked until every required evidence category is accepted. Evidence review does not grant asset, custody or Marketplace listing permissions.</p>
               </div>
-            ) : null}
+            ) : (
+              <div className="mt-6 rounded-xl border border-violet-200 bg-violet-50/40 p-5">
+                <h3 className="font-semibold text-slate-900">Purpose-bound private evidence access</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">Evidence access is not granted by Global Administrator status alone. Submit a case-referenced request; a different authorized security approver must approve it. Approved access expires within the requested 5–30 minute window and every use is audited.</p>
+                {accessRequest && <p className="mt-4 rounded-lg bg-white p-3 text-xs text-slate-700">Latest request: <strong>{accessRequest.status.replaceAll("_", " ")}</strong>{accessRequest.expiresAt ? " · Expires " + new Date(accessRequest.expiresAt).toLocaleTimeString() : ""}</p>}
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <label className="text-xs font-semibold text-slate-600">Purpose<select value={accessPurpose} onChange={(event) => setAccessPurpose(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal"><option value="legal_compliance">Legal compliance</option><option value="security_incident">Security incident</option><option value="fraud_investigation">Fraud investigation</option><option value="dispute_resolution">Dispute resolution</option><option value="user_support">User support</option><option value="data_subject_request">Data subject request</option></select></label>
+                  <label className="text-xs font-semibold text-slate-600">Access duration<select value={accessDuration} onChange={(event) => setAccessDuration(Number(event.target.value))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal"><option value={5}>5 minutes</option><option value={15}>15 minutes</option><option value={30}>30 minutes</option></select></label>
+                  <label className="text-xs font-semibold text-slate-600 sm:col-span-2">Case / ticket reference<input value={caseReference} onChange={(event) => setCaseReference(event.target.value)} maxLength={150} placeholder="e.g. COMPLIANCE-2026-001" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /></label>
+                  <label className="text-xs font-semibold text-slate-600 sm:col-span-2">Reason<textarea value={accessReason} onChange={(event) => setAccessReason(event.target.value)} maxLength={2000} rows={3} placeholder="Explain why access to this organization's evidence is necessary." className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /></label>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button disabled={evidenceLoading || caseReference.trim().length < 3 || accessReason.trim().length < 5 || accessRequest?.status === "pending"} onClick={() => void requestEvidenceAccess()} className="rounded-lg bg-violet-800 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">Request access</button>
+                  <button disabled={evidenceLoading || !accessRequest} onClick={() => void refreshEvidenceAccess()} className="rounded-lg border border-slate-300 px-4 py-2.5 text-xs font-semibold text-slate-700 disabled:opacity-50">Refresh approval</button>
+                  <button disabled={evidenceLoading || accessRequest?.status !== "approved" || !accessRequest.expiresAt || new Date(accessRequest.expiresAt).getTime() <= Date.now()} onClick={() => void loadEvidence()} className="rounded-lg border border-teal-300 px-4 py-2.5 text-xs font-semibold text-teal-800 disabled:opacity-50">Load evidence</button>
+                </div>
+                <p className="mt-4 text-xs leading-5 text-slate-500">A requester cannot approve their own request. Global Administrator requests require an independent non-Global-Administrator security approver with an explicit approval grant.</p>
+              </div>
+            )}
           </section>
         </div>
       )}
