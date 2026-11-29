@@ -71,12 +71,14 @@ jobs:
         run: node tests/session-proxy/mock-backend.mjs > /tmp/assetpass-auth-mock.log 2>&1 &
       - name: Start App
         run: |
+          NODE_ENV=development \
           ASSET_PASS_BACKEND_ORIGIN=http://127.0.0.1:3001 \
           ASSET_PASS_PUBLIC_ORIGIN=http://app.localhost:3000 \
           npm run dev -- -H 0.0.0.0 -p 3000 > /tmp/assetpass-app.log 2>&1 &
       - name: Start Marketplace
         working-directory: assetpass-marketplace
         run: |
+          NODE_ENV=development \
           ASSET_PASS_BACKEND_ORIGIN=http://127.0.0.1:3001 \
           ASSET_PASS_PUBLIC_ORIGIN=http://marketplace.localhost:3002 \
           NEXT_PUBLIC_ASSETPASS_APP_ORIGIN=http://app.localhost:3000 \
