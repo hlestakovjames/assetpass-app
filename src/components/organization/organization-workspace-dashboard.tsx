@@ -8,6 +8,7 @@ import { AssetPassBrand } from "@/components/shared/assetpass-brand";
 import { OrganizationMarketplaceManagement } from "@/components/organization/organization-marketplace-management";
 import { OrganizationDepartmentsManagement } from "@/components/organization/organization-departments-management";
 import { OrganizationGovernanceSuccessionManagement } from "@/components/organization/organization-governance-succession-management";
+import { OrganizationFoundingOwnerSuccessionInbox } from "@/components/organization/organization-founding-owner-succession-inbox";
 
 export function OrganizationWorkspaceDashboard({ organizationId }: { organizationId: string }) {
   const [workspace, setWorkspace] = useState<OrganizationWorkspace | null>(null);
@@ -51,6 +52,7 @@ export function OrganizationWorkspaceDashboard({ organizationId }: { organizatio
                 roleKeys={workspace.roles.map((role) => role.key)}
               />
             )}
+            <OrganizationFoundingOwnerSuccessionInbox organizationId={organizationId} />
             <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6"><h2 className="font-semibold">Workspace access</h2><p className="mt-2 text-sm text-slate-500">Your access is based on your active membership and the roles assigned within this organization. Platform-wide privileges are not inherited from organization roles.</p><div className="mt-4 flex flex-wrap gap-2">{workspace.permissions.map((permission) => <code key={permission} className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs text-slate-600">{permission}</code>)}</div></section>
           </>
         )}
