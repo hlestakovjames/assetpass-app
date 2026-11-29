@@ -17,11 +17,7 @@ export type OrganizationWorkspace = {
   organization: {
     id: string;
     displayName: string;
-    legalName: string | null;
     category: string;
-    registrationNumber: string | null;
-    contactEmail: string;
-    contactPhone: string | null;
     city: string | null;
     county: string | null;
     status: OrganizationStatus;
