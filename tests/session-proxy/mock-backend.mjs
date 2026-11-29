@@ -52,6 +52,7 @@ function authorized(request, session) { return request.headers.authorization ===
 let organizationInvitationStatus = "pending";
 let successionInvitationStatus = "approved";
 let successionAccepted = false;
+let foundingOwnerSuccessionStatus = "pending_acceptance";
 
 const server = http.createServer(async (request, response) => {
   const origin = request.headers.origin;
@@ -159,6 +160,56 @@ const server = http.createServer(async (request, response) => {
       category: "company",
       status: "active",
     }]);
+  }
+
+  if (url.pathname === "/api/v1/organizations/app-org-1" && request.method === "GET") {
+    if (key !== "app" || !authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    return sendJson(response, 200, {
+      organization: { id: "app-org-1", displayName: "App Test Organization", category: "company", city: "Nairobi", county: "Nairobi", status: "active" },
+      membership: { id: "app-org-membership-1", status: "active", joinedAt: "2026-11-28T10:00:00.000Z" },
+      roles: [],
+      governancePosition: null,
+      permissions: ["organization.overview.read"],
+    });
+  }
+
+  if (url.pathname === "/api/v1/organizations/app-org-1/departments" && request.method === "GET") {
+    if (key !== "app" || !authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    return sendJson(response, 200, []);
+  }
+
+  if (url.pathname === "/api/v1/organizations/app-org-1/governance/succession/mine" && request.method === "GET") {
+    if (key !== "app" || !authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    if (foundingOwnerSuccessionStatus !== "pending_acceptance") return sendJson(response, 200, []);
+    return sendJson(response, 200, [{
+      id: "founding-owner-succession-test-1",
+      organizationId: "app-org-1",
+      successionType: "routine",
+      status: "pending_acceptance",
+      initiatedByUserId: "current-founding-owner",
+      outgoingOwnerUserId: "current-founding-owner",
+      proposedSuccessorUserId: "shared-session-test-user",
+      approvedByUserId: "independent-asset-manager",
+      reason: "Planned governance transition with independent review.",
+      initiatedAt: "2026-11-29T08:00:00.000Z",
+      approvedAt: "2026-11-29T08:10:00.000Z",
+      acceptedAt: null,
+    }]);
+  }
+
+  if (url.pathname === "/api/v1/organizations/app-org-1/governance/succession/founding-owner-succession-test-1/accept" && request.method === "POST") {
+    if (key !== "app" || !authorized(request, session)
+      || request.headers["x-csrf-token"] !== session.csrf) {
+      return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    }
+    if (foundingOwnerSuccessionStatus !== "pending_acceptance") return sendJson(response, 409, { message: "Succession request is no longer pending." });
+    foundingOwnerSuccessionStatus = "completed";
+    return sendJson(response, 200, {
+      successionId: "founding-owner-succession-test-1",
+      status: "completed",
+      foundingOwnerUserId: "shared-session-test-user",
+      appointmentId: "founding-owner-appointment-test-1",
+    });
   }
 
   if (url.pathname === "/api/v1/organizations/app-org-1/members/app-org-membership-1/accept" && request.method === "POST") {
