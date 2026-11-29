@@ -173,6 +173,11 @@ try {
   });
   assert.equal(mismatchedHostResponse.status(), 403, "App BFF must reject a Host belonging to Marketplace");
 
+  const marketplaceMismatchedHostResponse = await context.request.get(`${marketplaceOrigin}/api/v1/auth/csrf`, {
+    headers: { host: "app.localhost:3000", origin: marketplaceOrigin },
+  });
+  assert.equal(marketplaceMismatchedHostResponse.status(), 403, "Marketplace BFF must reject a Host belonging to App");
+
   process.stdout.write("PASS: App and Marketplace browser sessions are host-isolated, independently refreshable and independently revocable.\n");
 } finally {
   await context.close();
