@@ -168,6 +168,11 @@ try {
   });
   assert.equal(hostileOriginResponse.status(), 403, "BFF must reject an untrusted Origin");
 
+  const mismatchedHostResponse = await context.request.get(`${appOrigin}/api/v1/auth/csrf`, {
+    headers: { host: "marketplace.localhost:3002", origin: appOrigin },
+  });
+  assert.equal(mismatchedHostResponse.status(), 403, "App BFF must reject a Host belonging to Marketplace");
+
   process.stdout.write("PASS: App and Marketplace browser sessions are host-isolated, independently refreshable and independently revocable.\n");
 } finally {
   await context.close();
