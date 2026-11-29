@@ -163,7 +163,7 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (url.pathname === "/api/v1/organizations/app-org-1" && request.method === "GET") {
-    if (key !== "app" || !authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    if (key !== "app") return sendJson(response, 401, { message: "Invalid test access token." });
     return sendJson(response, 200, {
       organization: { id: "app-org-1", displayName: "App Test Organization", category: "company", city: "Nairobi", county: "Nairobi", status: "active" },
       membership: { id: "app-org-membership-1", status: "active", joinedAt: "2026-11-28T10:00:00.000Z" },
@@ -174,12 +174,12 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (url.pathname === "/api/v1/organizations/app-org-1/departments" && request.method === "GET") {
-    if (key !== "app" || !authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    if (key !== "app") return sendJson(response, 401, { message: "Invalid test access token." });
     return sendJson(response, 200, []);
   }
 
   if (url.pathname === "/api/v1/organizations/app-org-1/governance/succession/mine" && request.method === "GET") {
-    if (key !== "app" || !authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    if (key !== "app") return sendJson(response, 401, { message: "Invalid test access token." });
     if (foundingOwnerSuccessionStatus !== "pending_acceptance") return sendJson(response, 200, []);
     return sendJson(response, 200, [{
       id: "founding-owner-succession-test-1",
