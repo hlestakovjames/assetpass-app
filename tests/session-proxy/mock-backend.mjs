@@ -1,8 +1,8 @@
 import http from "node:http";
 
 const sessions = {
-  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, generation: 0 },
-  marketplace: { csrf: "marketplace-csrf-token-012345678901234567890123456789012345678", refresh: null, generation: 0 },
+  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, generation: 0, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
+  marketplace: { csrf: "marketplace-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, generation: 0, profile: null },
 };
 
 function sendJson(response, status, body, cookies = []) {
@@ -29,6 +29,11 @@ function cookieHeaders(session, refreshToken = session.refresh, clear = false) {
   ];
 }
 
+function userIdentity(key) {
+  return { id: key + "-user", fullName: key === "app" ? [sessions.app.profile.firstName, sessions.app.profile.middleName, sessions.app.profile.lastName].filter(Boolean).join(" ") : "marketplace Test User", email: key + "@example.test", status: "active", profile: key === "app" ? sessions.app.profile : null, platformRoles: [], platformPermissions: [], organizations: [], availableWorkspaces: [], defaultWorkspace: null };
+}
+async function readBody(request) { let body = ""; for await (const chunk of request) body += chunk; return body ? JSON.parse(body) : {}; }
+function authorized(request, session) { return request.headers.authorization === "Bearer " + session.access; }
 const server = http.createServer(async (request, response) => {
   const origin = request.headers.origin;
   const key = origin?.startsWith("http://app.localhost:3000")
@@ -47,11 +52,9 @@ const server = http.createServer(async (request, response) => {
 
   if (url.pathname === "/api/v1/auth/login" && request.method === "POST") {
     session.generation = 1;
-    session.refresh = `${key}-refresh-${session.generation}`;
-    return sendJson(response, 200, {
-      accessToken: `${key}-access-${session.generation}`,
-      user: { id: `${key}-user`, fullName: `${key} Test User`, email: `${key}@example.test` },
-    }, cookieHeaders(session));
+    session.refresh = key + "-refresh-" + session.generation;
+    session.access = key + "-access-" + session.generation;
+    return sendJson(response, 200, { accessToken: session.access, user: userIdentity(key) }, cookieHeaders(session));
   }
 
   if (url.pathname === "/api/v1/auth/refresh" && request.method === "POST") {
@@ -62,12 +65,21 @@ const server = http.createServer(async (request, response) => {
       return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
     }
     session.generation += 1;
-    session.refresh = `${key}-refresh-${session.generation}`;
-    return sendJson(response, 200, {
-      accessToken: `${key}-access-${session.generation}`,
-    }, [cookieHeaders(session)[0]]);
+    session.refresh = key + "-refresh-" + session.generation;
+    session.access = key + "-access-" + session.generation;
+    return sendJson(response, 200, { accessToken: session.access }, [cookieHeaders(session)[0]]);
   }
 
+  if (url.pathname === "/api/v1/auth/me" && request.method === "GET") {
+    if (!authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    return sendJson(response, 200, userIdentity(key));
+  }
+  if (url.pathname === "/api/v1/auth/profile" && request.method === "PATCH") {
+    if (!authorized(request, session) || request.headers["x-csrf-token"] !== session.csrf) return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    if (key !== "app") return sendJson(response, 403, { message: "Profile editing is not enabled for this test identity." });
+    session.profile = { ...session.profile, ...await readBody(request) };
+    return sendJson(response, 200, { message: "Profile updated." });
+  }
   if (url.pathname === "/api/v1/auth/logout" && request.method === "POST") {
     const cookies = parseCookies(request.headers.cookie);
     if (cookies.assetpass_refresh !== session.refresh
