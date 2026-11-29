@@ -48,7 +48,14 @@ function userIdentity(key) {
   };
 }
 async function readBody(request) { let body = ""; for await (const chunk of request) body += chunk; return body ? JSON.parse(body) : {}; }
-function authorized(request, session) { return session.accessTokens.has(request.headers.authorization?.replace(/^Bearer /, "")); }
+function authorized(request, session) {
+  const token = request.headers.authorization?.replace(/^Bearer /, "");
+  const accepted = session.accessTokens.has(token);
+  if (!accepted && request.url?.includes("/organizations/")) {
+    console.log(`[mock-auth-denied] path=${request.url} origin=${request.headers.origin ?? "-"} authorization=${request.headers.authorization ?? "-"} accepted=${[...session.accessTokens].join(",")}`);
+  }
+  return accepted;
+}
 let organizationInvitationStatus = "pending";
 let successionInvitationStatus = "approved";
 let successionAccepted = false;
