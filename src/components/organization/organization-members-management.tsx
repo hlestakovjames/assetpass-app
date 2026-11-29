@@ -11,6 +11,8 @@ const roleOptions = [
   { key: "technician", label: "Technician" },
   { key: "asset_custodian", label: "Asset Custodian" },
   { key: "auditor", label: "Auditor" },
+  { key: "organization_admin", label: "Legacy Organization Administrator" },
+  { key: "organization_member", label: "Legacy Organization Member" },
 ];
 
 export function OrganizationMembersManagement({ organizationId }: { organizationId: string }) {
