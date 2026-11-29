@@ -120,6 +120,7 @@ export const platformApi = {
   }) => request<PlatformSensitiveAccessGrant>("/platform/sensitive-access/requests", {
     method: "POST", body: JSON.stringify(input),
   }),
+  mySensitiveAccessRequests: () => request<PlatformSensitiveAccessGrant[]>("/platform/sensitive-access/requests/mine"),
   sensitiveAccessRequests: () => request<PlatformSensitiveAccessGrant[]>("/platform/sensitive-access/requests"),
   approveSensitiveAccess: (grantId: string, reason: string) =>
     request<PlatformSensitiveAccessGrant>(`/platform/sensitive-access/requests/${grantId}/approve`, {
