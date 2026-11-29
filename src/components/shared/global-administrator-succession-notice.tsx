@@ -12,33 +12,31 @@ export function GlobalAdministratorSuccessionNotice() {
   const { status, user, refreshIdentity } = useAuth();
   const router = useRouter();
   const [invitations, setInvitations] = useState<GlobalAdministratorSuccessionInvitation[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (status !== "authenticated" || !user?.id) {
-      setInvitations([]);
-      setDismissed(false);
-      return;
-    }
+    if (status !== "authenticated" || !user?.id) return;
 
     let active = true;
-    setLoading(true);
     platformGovernanceApi.mySuccessionInvitations()
       .then((items) => {
-        if (active) setInvitations(items);
+        if (active) {
+          setInvitations(items);
+          setLoaded(true);
+        }
       })
       .catch(() => {
         // Older backend deployments may not expose the succession endpoint yet.
         // Invitation lookup must never block normal sign-in or workspace access.
-        if (active) setInvitations([]);
+        if (active) {
+          setInvitations([]);
+          setLoaded(true);
+        }
       })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
+      
     return () => {
       active = false;
     };
@@ -59,7 +57,13 @@ export function GlobalAdministratorSuccessionNotice() {
     }
   }
 
-  if (loading || dismissed || invitations.length === 0) return null;
+  if (
+    status !== "authenticated" ||
+    !user?.id ||
+    !loaded ||
+    dismissed ||
+    invitations.length === 0
+  ) return null;
 
   return (
     <aside
