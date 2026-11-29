@@ -73,7 +73,7 @@ try {
   await page.getByText("Access restored after review.", { exact: true }).waitFor();
   await page.getByRole("heading", { name: "Operational role history" }).waitFor();
   await page.getByText("Asset Custodian", { exact: true }).waitFor();
-  await page.getByText("Effective", { exact: true }).waitFor();
+  await page.getByText(/· Effective/).waitFor();
   assert.equal(historyRequested, true);
   process.stdout.write("PASS: organization membership history browser presentation shows lifecycle event reason and effective operational role history.\n");
 } finally {
