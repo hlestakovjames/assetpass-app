@@ -1,0 +1,245 @@
+import http from "node:http";
+
+const sessions = {
+  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
+  marketplace: { csrf: "marketplace-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, profile: null },
+};
+
+function sendJson(response, status, body, cookies = []) {
+  response.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    ...(cookies.length ? { "set-cookie": cookies } : {}),
+  });
+  response.end(JSON.stringify(body));
+}
+
+function parseCookies(header = "") {
+  return Object.fromEntries(header.split(";").map((part) => {
+    const index = part.indexOf("=");
+    return index < 0 ? [part.trim(), ""] : [part.slice(0, index).trim(), part.slice(index + 1).trim()];
+  }).filter(([key]) => key));
+}
+
+function cookieHeaders(session, refreshToken = session.refresh, clear = false) {
+  const expiry = clear ? "; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT" : "";
+  return [
+    `assetpass_refresh=${refreshToken ?? ""}; Path=/api/v1/auth; HttpOnly; SameSite=Lax${expiry}`,
+    `assetpass_csrf=${session.csrf}; Path=/api/v1/auth; SameSite=Lax${expiry}`,
+  ];
+}
+
+function userIdentity(key) {
+  return {
+    id: "shared-session-test-user",
+    fullName: [sessions.app.profile.firstName, sessions.app.profile.middleName, sessions.app.profile.lastName].filter(Boolean).join(" "),
+    email: "session-test@example.test",
+    status: "active",
+    profile: key === "app" ? sessions.app.profile : null,
+    platformRoles: successionAccepted && key === "app" ? ["Global Administrator"] : [],
+    platformPermissions: successionAccepted && key === "app" ? ["platform.overview.view"] : [],
+    organizations: [],
+    availableWorkspaces: successionAccepted && key === "app"
+      ? [{ type: "platform", label: "Platform administration", href: "/platform/overview" }]
+      : [],
+    defaultWorkspace: successionAccepted && key === "app"
+      ? { type: "platform", label: "Platform administration", href: "/platform/overview" }
+      : null,
+  };
+}
+async function readBody(request) { let body = ""; for await (const chunk of request) body += chunk; return body ? JSON.parse(body) : {}; }
+function authorized(request, session) {
+  const token = request.headers.authorization?.replace(/^Bearer /, "");
+  const accepted = session.accessTokens.has(token);
+  if (!accepted && request.url?.includes("/organizations/")) {
+    console.log(`[mock-auth-denied] path=${request.url} origin=${request.headers.origin ?? "-"} authorization=${request.headers.authorization ?? "-"} accepted=${[...session.accessTokens].join(",")}`);
+  }
+  return accepted;
+}
+let organizationInvitationStatus = "pending";
+let successionInvitationStatus = "approved";
+let successionAccepted = false;
+let foundingOwnerSuccessionStatus = "pending_acceptance";
+
+const server = http.createServer(async (request, response) => {
+  const origin = request.headers.origin;
+  const key = origin?.startsWith("http://app.localhost:3000")
+    ? "app"
+    : origin?.startsWith("http://marketplace.localhost:3002")
+      ? "marketplace"
+      : null;
+
+  if (!key) return sendJson(response, 403, { message: "Untrusted test origin." });
+  const session = sessions[key];
+  const url = new URL(request.url ?? "/", "http://127.0.0.1:3001");
+
+  if (url.pathname === "/api/v1/auth/csrf" && request.method === "GET") {
+    return sendJson(response, 200, { csrfToken: session.csrf });
+  }
+
+  if (url.pathname === "/api/v1/auth/login" && request.method === "POST") {
+    session.generation = 1;
+    session.refresh = key + "-refresh-" + session.generation;
+    session.access = key + "-access-" + session.generation;
+    session.accessTokens = new Set([session.access]);
+    return sendJson(response, 200, { accessToken: session.access, user: userIdentity(key) }, cookieHeaders(session));
+  }
+
+  if (url.pathname === "/api/v1/auth/refresh" && request.method === "POST") {
+    const cookies = parseCookies(request.headers.cookie);
+    if (cookies.assetpass_refresh !== session.refresh
+      || request.headers["x-csrf-token"] !== session.csrf
+      || !session.refresh) {
+      return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    }
+    session.generation += 1;
+    session.refresh = key + "-refresh-" + session.generation;
+    session.access = key + "-access-" + session.generation;
+    session.accessTokens.add(session.access);
+    return sendJson(response, 200, { accessToken: session.access }, [cookieHeaders(session)[0]]);
+  }
+
+  if (url.pathname === "/api/v1/auth/me" && request.method === "GET") {
+    if (!authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    return sendJson(response, 200, userIdentity(key));
+  }
+  if (url.pathname === "/api/v1/auth/profile" && request.method === "PATCH") {
+    if (!authorized(request, session) || request.headers["x-csrf-token"] !== session.csrf) return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    if (key !== "app") return sendJson(response, 403, { message: "Profile editing is not enabled for this test identity." });
+    session.profile = { ...session.profile, ...await readBody(request) };
+    return sendJson(response, 200, { message: "Profile updated." });
+  }
+  if (url.pathname === "/api/v1/auth/logout" && request.method === "POST") {
+    const cookies = parseCookies(request.headers.cookie);
+    if (cookies.assetpass_refresh !== session.refresh
+      || request.headers["x-csrf-token"] !== session.csrf
+      || !session.refresh) {
+      return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    }
+    session.refresh = null;
+    session.access = null;
+    session.accessTokens.clear();
+    response.writeHead(204, {
+      "cache-control": "no-store",
+      "set-cookie": cookieHeaders(session, "", true),
+    });
+    return response.end();
+  }
+
+  if (url.pathname === "/api/v1/platform/governance/succession/invitations" && request.method === "GET") {
+    if (!authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    if (key !== "app" || successionInvitationStatus !== "approved" || successionAccepted) return sendJson(response, 200, []);
+    return sendJson(response, 200, [{
+      id: "platform-succession-test-1",
+      successionType: "routine",
+      status: "approved",
+      initiatedByUserId: "current-global-administrator",
+      outgoingOwnerUserId: "current-global-administrator",
+      proposedSuccessorUserId: "shared-session-test-user",
+      reason: "Planned governance transition with successor acceptance.",
+      initiatedAt: "2026-11-29T08:00:00.000Z",
+      approvedAt: "2026-11-29T08:01:00.000Z",
+      acceptedAt: null
+    }]);
+  }
+
+  if (url.pathname === "/api/v1/platform/governance/succession/platform-succession-test-1/accept" && request.method === "POST") {
+    if (key !== "app" || !authorized(request, session)
+      || request.headers["x-csrf-token"] !== session.csrf) {
+      return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    }
+    if (successionInvitationStatus !== "approved" || successionAccepted) {
+      return sendJson(response, 409, { message: "Succession invitation is no longer pending." });
+    }
+    successionAccepted = true;
+    successionInvitationStatus = "completed";
+    return sendJson(response, 200, {
+      successionId: "platform-succession-test-1",
+      status: "completed",
+      currentGlobalAdministratorUserId: "shared-session-test-user"
+    });
+  }
+
+  if (url.pathname === "/api/v1/organizations/mine" && request.method === "GET") {
+    if (key !== "app" || !authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    return sendJson(response, 200, [{
+      membership_id: "app-org-membership-1",
+      membership_status: organizationInvitationStatus,
+      membership_created_at: "2026-11-28T10:00:00.000Z",
+      id: "app-org-1",
+      display_name: "App Test Organization",
+      category: "company",
+      status: "active",
+    }]);
+  }
+
+  if (url.pathname === "/api/v1/organizations/app-org-1" && request.method === "GET") {
+    if (key !== "app") return sendJson(response, 401, { message: "Invalid test access token." });
+    return sendJson(response, 200, {
+      organization: { id: "app-org-1", displayName: "App Test Organization", category: "company", city: "Nairobi", county: "Nairobi", status: "active" },
+      membership: { id: "app-org-membership-1", status: "active", joinedAt: "2026-11-28T10:00:00.000Z" },
+      roles: [],
+      governancePosition: null,
+      permissions: ["organization.overview.read"],
+    });
+  }
+
+  if (url.pathname === "/api/v1/organizations/app-org-1/departments" && request.method === "GET") {
+    if (key !== "app") return sendJson(response, 401, { message: "Invalid test access token." });
+    return sendJson(response, 200, []);
+  }
+
+  if (url.pathname === "/api/v1/organizations/app-org-1/governance/succession/mine" && request.method === "GET") {
+    if (key !== "app") return sendJson(response, 401, { message: "Invalid test access token." });
+    if (foundingOwnerSuccessionStatus !== "pending_acceptance") return sendJson(response, 200, []);
+    return sendJson(response, 200, [{
+      id: "founding-owner-succession-test-1",
+      organizationId: "app-org-1",
+      successionType: "routine",
+      status: "pending_acceptance",
+      initiatedByUserId: "current-founding-owner",
+      outgoingOwnerUserId: "current-founding-owner",
+      proposedSuccessorUserId: "shared-session-test-user",
+      approvedByUserId: "independent-asset-manager",
+      reason: "Planned governance transition with independent review.",
+      initiatedAt: "2026-11-29T08:00:00.000Z",
+      approvedAt: "2026-11-29T08:10:00.000Z",
+      acceptedAt: null,
+    }]);
+  }
+
+  if (url.pathname === "/api/v1/organizations/app-org-1/governance/succession/founding-owner-succession-test-1/accept" && request.method === "POST") {
+    if (key !== "app" || !authorized(request, session)
+      || request.headers["x-csrf-token"] !== session.csrf) {
+      return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    }
+    if (foundingOwnerSuccessionStatus !== "pending_acceptance") return sendJson(response, 409, { message: "Succession request is no longer pending." });
+    foundingOwnerSuccessionStatus = "completed";
+    return sendJson(response, 200, {
+      successionId: "founding-owner-succession-test-1",
+      status: "completed",
+      foundingOwnerUserId: "shared-session-test-user",
+      appointmentId: "founding-owner-appointment-test-1",
+    });
+  }
+
+  if (url.pathname === "/api/v1/organizations/app-org-1/members/app-org-membership-1/accept" && request.method === "POST") {
+    if (key !== "app" || !authorized(request, session)
+      || request.headers["x-csrf-token"] !== session.csrf) {
+      return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    }
+    if (organizationInvitationStatus !== "pending") return sendJson(response, 409, { message: "Invitation is no longer pending." });
+    organizationInvitationStatus = "active";
+    return sendJson(response, 200, {
+      membershipId: "app-org-membership-1",
+      organizationId: "app-org-1",
+      status: "active",
+    });
+  }
+
+  return sendJson(response, 404, { message: "Unknown test endpoint." });
+});
+
+server.listen(3001, "127.0.0.1", () => {
+  process.stdout.write("AssetPass mock auth backend listening on 127.0.0.1:3001\n");
+});

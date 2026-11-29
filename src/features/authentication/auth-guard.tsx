@@ -45,15 +45,15 @@ function GuardErrorState({
   );
 }
 
-export function AuthGuard({ children }: { children: ReactNode }) {
+export function AuthGuard({ children, returnTo }: { children: ReactNode; returnTo?: string }) {
   const router = useRouter();
   const { status, retrySessionRestore } = useAuth();
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.replace("/login");
+      router.replace(returnTo ? `/login?returnTo=${encodeURIComponent(returnTo)}` : "/login");
     }
-  }, [status, router]);
+  }, [status, router, returnTo]);
 
   return (
     <>

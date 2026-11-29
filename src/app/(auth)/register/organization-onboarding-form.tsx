@@ -37,7 +37,6 @@ const fields: Array<{
   { key: "registrationRelationship", label: "Relationship to the organisation", required: true, options: ORGANIZATION_RELATIONSHIP_OPTIONS },
   { key: "organizationDisplayName", label: "Organisation display name", required: true },
   { key: "legalName", label: "Full legal name" },
-  { key: "organizationType", label: "Organisation type", required: true, options: ORGANIZATION_TYPE_OPTIONS },
   { key: "industrySector", label: "Industry / sector", options: INDUSTRY_SECTOR_OPTIONS },
   { key: "legalStructure", label: "Legal structure", options: LEGAL_STRUCTURE_OPTIONS },
   { key: "registrationNumber", label: "Registration number" },
@@ -58,6 +57,8 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
     countryCode: "KE",
     countryName: "Kenya",
   });
+  const [typeStepComplete, setTypeStepComplete] = useState(false);
+  const [registrationStep, setRegistrationStep] = useState(1);
   const [countries, setCountries] = useState<RegistrationCountry[]>([]);
   const [regions, setRegions] = useState<string[]>([]);
   const [cities, setCities] = useState<string[]>([]);
@@ -210,6 +211,35 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
   }
 
   const authorityOptions = REGISTRATION_AUTHORITY_OPTIONS[values.countryCode ?? "KE"] ?? ["Other"];
+  const isRegistered = values.registrationStatus === "registered";
+  const isEstablishedByLaw = values.registrationStatus === "established_by_law";
+  const requiresLegalStructure = isRegistered && ["Company", "Partnership", "Sole proprietorship", "Cooperative"].includes(values.organizationType ?? "");
+  const identityFieldKeys = ["organizationDisplayName", "legalName", "industrySector", "legalStructure", "registrationNumber", "registrationDate", "contactEmail", "contactPhone", "alternativeEmail", "website", "physicalAddress", "postalAddress", "postalCode", "taxIdentifier", "description"];
+  const representativeFieldKeys = ["representativeFirstName", "representativeLastName", "representativeEmail", "representativePosition", "registrationRelationship"];
+  const visibleFields = fields.filter((field) => {
+    if (["legalStructure", "registrationNumber", "registrationDate"].includes(String(field.key)) && !isRegistered) return false;
+    return true;
+  });
+  const fieldsForCurrentStep = visibleFields.filter((field) => (
+    registrationStep === 1
+      ? identityFieldKeys.includes(String(field.key))
+      : representativeFieldKeys.includes(String(field.key))
+  ));
+  const typeGuidance: Record<string, string> = {
+    "Company": "We will ask for the business legal form and registry details when you indicate that it is registered.",
+    "Non-governmental organization (NGO)": "We will ask about its non-profit form, governing body and registration details where applicable.",
+    "Non-profit organization": "We will ask about its legal form and governing arrangements where applicable.",
+    "Government institution": "Tell us whether it is registered or established by law. Public institutions can provide an establishing law or official reference instead of a company registration certificate.",
+    "Educational institution": "We will ask for the institution subtype and any applicable education authority or recognition details.",
+    "Healthcare institution": "We will ask for the facility/provider subtype and applicable regulator or licensing information.",
+    "Religious institution": "We will ask about its congregation or faith body, governance and any umbrella affiliation.",
+    "Cooperative": "We will ask for its cooperative form and, where registered, the registry details.",
+    "Partnership": "We will ask for the partnership form and registry details when registered.",
+    "Sole proprietorship": "We will ask for the applicable business registration details where registered.",
+    "Community-based organization": "Formal and informal community groups can apply; the evidence path will reflect their stated status.",
+    "Trust or foundation": "We will ask about its trust/foundation form and governing arrangements.",
+    "Other": "Describe the organisation so Platform Administration can classify the application and determine appropriate evidence."
+  };
   const manualCounty =
     values.county === "__other__" ||
     !values.countryName ||
@@ -222,11 +252,77 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
   const manualAuthority =
     values.registrationAuthority === "Other" || authorityOptions.length === 1;
 
+  function continueToRepresentative() {
+    setError("");
+    if (!values.registrationStatus || (values.organizationType === "Government institution" && !["registered", "established_by_law"].includes(values.registrationStatus)) || !values.organizationDisplayName?.trim() ||
+        !values.contactEmail?.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(values.contactEmail) ||
+        !values.contactPhone?.trim() || !values.physicalAddress?.trim()) {
+      setError("Complete the required organisation identity, status, official email, phone and physical address before continuing.");
+      return;
+    }
+    if (!/^[A-Za-z]{2}$/.test(values.countryCode ?? "")) {
+      setError("Select a country or enter a valid two-letter ISO country code.");
+      return;
+    }
+    if (isRegistered && (!values.registrationNumber?.trim() || !resolvedValue("registrationAuthority"))) {
+      setError("Registered organisations must provide their registration number and registration authority.");
+      return;
+    }
+    if (requiresLegalStructure && !values.legalStructure) {
+      setError("Select the legal structure for this registered organisation.");
+      return;
+    }
+    if (isEstablishedByLaw && !values.establishmentReference?.trim()) {
+      setError("Provide the establishing law, gazette notice, order or official reference.");
+      return;
+    }
+    if (["Educational institution", "Healthcare institution"].includes(values.organizationType ?? "") && !values.institutionSubtype) {
+      setError("Select the institution or facility subtype.");
+      return;
+    }
+    if (values.organizationType === "Other" && !values.description?.trim()) {
+      setError("Describe the organisation when selecting Other.");
+      return;
+    }
+    setRegistrationStep(2);
+  }
+
+  function continueToReview() {
+    setError("");
+    if (!values.representativeFirstName?.trim() || !values.representativeLastName?.trim() ||
+        !values.representativeEmail?.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(values.representativeEmail) ||
+        !values.representativePosition || !values.registrationRelationship) {
+      setError("Complete the required representative identity, email, position and relationship details.");
+      return;
+    }
+    setRegistrationStep(3);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     if (!authority || !privacy) {
       setError("Confirm your authority to submit and acknowledge the privacy notice.");
+      return;
+    }
+    if (!values.registrationStatus) {
+      setError("Select the organisation registration or establishment status.");
+      return;
+    }
+    if (isRegistered && (!values.registrationNumber?.trim() || !resolvedValue("registrationAuthority"))) {
+      setError("Registered organisations must provide their registration number and registration authority.");
+      return;
+    }
+    if (requiresLegalStructure && !values.legalStructure) {
+      setError("Select the legal structure for this registered organisation.");
+      return;
+    }
+    if (isEstablishedByLaw && !values.establishmentReference?.trim()) {
+      setError("Provide the establishing law, gazette notice, order or official reference.");
+      return;
+    }
+    if (values.organizationType === "Other" && !values.description?.trim()) {
+      setError("Describe the organisation when selecting Other.");
       return;
     }
     if (!/^[A-Za-z]{2}$/.test(values.countryCode ?? "")) {
@@ -246,6 +342,10 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
         privacyNoticeAcknowledged: true,
         organizationDisplayName: values.organizationDisplayName?.trim() ?? "",
         organizationType: values.organizationType ?? "",
+        registrationStatus: values.registrationStatus as OrganizationOnboardingInput["registrationStatus"],
+        establishmentReference: values.establishmentReference?.trim() || undefined,
+        organizationSubtype: values.institutionSubtype || undefined,
+        governanceDescription: values.governanceDescription?.trim() || undefined,
         legalName: values.legalName?.trim() || undefined,
         industrySector: values.industrySector || undefined,
         legalStructure: values.legalStructure || undefined,
@@ -258,6 +358,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
         website: values.website?.trim() || undefined,
         description: values.description?.trim() || undefined,
         countryCode: values.countryCode.toUpperCase(),
+        countryName: values.countryName?.trim() || undefined,
         county: resolvedValue("county") || undefined,
         city: resolvedValue("city") || undefined,
         physicalAddress: values.physicalAddress?.trim() ?? "",
@@ -266,6 +367,8 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
         taxIdentifier: values.taxIdentifier?.trim() || undefined,
       };
       const result = await submitOrganizationOnboardingApplication(payload);
+      window.sessionStorage.setItem("assetpass.organizationOnboarding.token", result.onboardingSessionToken);
+      window.sessionStorage.setItem("assetpass.organizationOnboarding.expiresAt", result.onboardingSessionExpiresAt);
       setSuccess(result.message);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to submit the organisation application.");
@@ -281,7 +384,8 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
           <strong>Application received</strong>
           <p>{success}</p>
         </div>
-        <p className={styles.formNote}>No personal AssetPass account has been created. The organisation will enter platform review after the representative email is verified. The representative can link an existing or newly created verified AssetPass account after approval.</p>
+        <p className={styles.formNote}>No personal AssetPass account has been created. Your application is already in the Platform Administration review queue. Representative email verification is optional and does not delay review.</p>
+        <Link href="/organization-onboarding/session" style={{ color: "#0f8f84", textAlign: "center", fontSize: 12, fontWeight: 700 }}>Open your restricted application session</Link>
         <Link href="/" style={{ color: "#0f8f84", textAlign: "center", fontSize: 12, fontWeight: 700 }}>Return to AssetPass home</Link>
       </div>
     );
@@ -289,9 +393,67 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
-      <p className={styles.formNote}>Submit an organisation application without creating a personal account. We will verify the representative email before sending the application for platform review.</p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
-        {fields.map((field) => (
+      <p className={styles.formNote}>Submit an organisation application without creating a personal account. The organisation type determines which details are requested next.</p>
+      {!typeStepComplete ? (
+        <section aria-labelledby="organization-type-heading">
+          <div className={styles.field}>
+            <label id="organization-type-heading" htmlFor="organizationType">First, choose the organisation type *</label>
+            <div className={styles.inputWrap}>
+              <select id="organizationType" value={values.organizationType ?? ""} required disabled={submitting} onChange={(event) => setValue("organizationType", event.target.value)} style={{ width: "100%", border: 0, background: "transparent", color: "#123047", minHeight: 48 }}>
+                <option value="">Select organisation type</option>
+                {ORGANIZATION_TYPE_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+              </select>
+            </div>
+            {values.organizationType && <p className={styles.formNote}>{typeGuidance[values.organizationType]}</p>}
+          </div>
+          <div style={{ display: "flex", gap: 10 }}><button type="button" className={styles.submit} style={{ background: "#fff", color: "#123047", borderColor: "#d5dfe7" }} onClick={onBack}>Back</button><button type="button" className={styles.submit} disabled={!values.organizationType || submitting} onClick={() => { setTypeStepComplete(true); setRegistrationStep(1); }}>Continue to organisation details</button></div>
+        </section>
+      ) : (
+      <>
+      <div aria-label="Organisation registration progress" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10, color: "#526779", fontSize: 12 }}>
+        <span><strong>{registrationStep === 1 ? "1" : "✓"}.</strong> Organisation details</span>
+        <span><strong>{registrationStep > 2 ? "✓" : "2"}.</strong> Representative</span>
+        <span><strong>{registrationStep === 3 ? "3" : "3"}.</strong> Review</span>
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <p className={styles.formNote}>Organisation type: <strong>{values.organizationType}</strong></p>
+        <button type="button" onClick={() => setTypeStepComplete(false)} disabled={submitting} style={{ background: "transparent", border: 0, color: "#0f8f84", fontWeight: 700, cursor: "pointer" }}>Change type</button>
+      </div>
+      {registrationStep === 1 && <>
+      <div className={styles.field}>
+        <label htmlFor="registrationStatus">Registration / establishment status *</label>
+        <div className={styles.inputWrap}>
+          <select id="registrationStatus" value={values.registrationStatus ?? ""} required disabled={submitting} onChange={(event) => setValue("registrationStatus", event.target.value)} style={{ width: "100%", border: 0, background: "transparent", color: "#123047", minHeight: 48 }}>
+            <option value="">Select status</option>
+            <option value="registered">Formally registered</option>
+            <option value="established_by_law" disabled={values.organizationType !== "Government institution"}>Established by law (government/public institution)</option>
+            <option value="provisional" disabled={values.organizationType === "Government institution"}>Operating provisionally</option>
+            <option value="informal" disabled={values.organizationType === "Government institution"}>Informal organisation or group</option>
+            <option value="emerging" disabled={values.organizationType === "Government institution"}>Emerging organisation</option>
+            <option value="not_registered" disabled={values.organizationType === "Government institution"}>Not yet registered</option>
+          </select>
+        </div>
+        <p className={styles.formNote}>{typeGuidance[values.organizationType ?? ""] ?? "Choose the status that accurately describes the organisation."}</p>
+      </div>
+      {isEstablishedByLaw && <div className={styles.field}>
+        <label htmlFor="establishmentReference">Establishing law / official reference *</label>
+        <div className={styles.inputWrap}><input id="establishmentReference" required value={values.establishmentReference ?? ""} onChange={(event) => setValue("establishmentReference", event.target.value)} maxLength={250} disabled={submitting} /></div>
+      </div>}
+      {values.organizationType === "Educational institution" && <div className={styles.field}>
+        <label htmlFor="institutionSubtype">Institution subtype</label>
+        <div className={styles.inputWrap}><select id="institutionSubtype" required value={values.institutionSubtype ?? ""} onChange={(event) => setValue("institutionSubtype", event.target.value)} disabled={submitting} style={{ width: "100%", border: 0, background: "transparent", color: "#123047", minHeight: 48 }}><option value="">Select subtype</option>{["Early childhood centre","Primary school","Secondary school","TVET institution","College","University","Other"].map(x => <option key={x} value={x}>{x}</option>)}</select></div>
+      </div>}
+      {values.organizationType === "Healthcare institution" && <div className={styles.field}>
+        <label htmlFor="institutionSubtype">Facility / provider subtype</label>
+        <div className={styles.inputWrap}><select id="institutionSubtype" required value={values.institutionSubtype ?? ""} onChange={(event) => setValue("institutionSubtype", event.target.value)} disabled={submitting} style={{ width: "100%", border: 0, background: "transparent", color: "#123047", minHeight: 48 }}><option value="">Select subtype</option>{["Hospital","Clinic","Medical centre","Laboratory","Pharmacy","Community health facility","Other"].map(x => <option key={x} value={x}>{x}</option>)}</select></div>
+      </div>}
+      {values.organizationType === "Religious institution" && <div className={styles.field}>
+        <label htmlFor="governanceDescription">Governance / affiliation (where applicable)</label>
+        <div className={styles.inputWrap}><input id="governanceDescription" value={values.governanceDescription ?? ""} onChange={(event) => setValue("governanceDescription", event.target.value)} maxLength={500} disabled={submitting} placeholder="Denomination, umbrella body or governing structure" /></div>
+      </div>}
+      </>}
+      {registrationStep === 1 || registrationStep === 2 ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
+        {fieldsForCurrentStep.map((field) => (
           <div className={styles.field} key={field.key}>
             <label htmlFor={field.key}>{field.label}{field.required ? " *" : ""}</label>
             <div className={styles.inputWrap}>
@@ -299,7 +461,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
                 <select
                   id={field.key}
                   value={values[field.key] ?? ""}
-                  required={field.required}
+                  required={field.required || (field.key === "legalStructure" && requiresLegalStructure) || (field.key === "registrationNumber" && isRegistered) || (field.key === "description" && values.organizationType === "Other")}
                   disabled={submitting}
                   onChange={(event) => setValue(field.key, event.target.value)}
                   style={{ width: "100%", border: 0, background: "transparent", color: "#123047", minHeight: 48 }}
@@ -312,7 +474,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
                   id={field.key}
                   type={field.type ?? "text"}
                   value={values[field.key] ?? ""}
-                  required={field.required}
+                  required={field.required || (field.key === "legalStructure" && requiresLegalStructure) || (field.key === "description" && values.organizationType === "Other")}
                   disabled={submitting}
                   maxLength={field.key === "description" ? 10000 : 2000}
                   onChange={(event) => setValue(field.key, event.target.value)}
@@ -322,6 +484,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
             {field.hint && <p className={styles.formNote}>{field.hint}</p>}
           </div>
         ))}
+        {registrationStep === 1 && <>
         <div className={styles.field}>
           <label htmlFor="countryCode">Country *</label>
           <div className={styles.inputWrap}>
@@ -375,15 +538,15 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
           )}
           {citiesLoading && <p className={styles.formNote}>Loading cities / towns…</p>}
         </div>
-        <div className={styles.field}>
-          <label htmlFor="registrationAuthority">Registration authority</label>
+        {isRegistered && <div className={styles.field}>
+          <label htmlFor="registrationAuthority">Registration authority *</label>
           {manualAuthority ? (
             <div className={styles.inputWrap}>
-              <input id="registrationAuthority" value={values.registrationAuthorityOther ?? (values.registrationAuthority === "Other" ? "" : values.registrationAuthority ?? "")} onChange={(event) => setValues((previous) => ({ ...previous, registrationAuthority: "Other", registrationAuthorityOther: event.target.value }))} disabled={submitting} maxLength={160} placeholder="Enter registration authority" />
+              <input id="registrationAuthority" required value={values.registrationAuthorityOther ?? (values.registrationAuthority === "Other" ? "" : values.registrationAuthority ?? "")} onChange={(event) => setValues((previous) => ({ ...previous, registrationAuthority: "Other", registrationAuthorityOther: event.target.value }))} disabled={submitting} maxLength={160} placeholder="Enter registration authority" />
             </div>
           ) : (
             <div className={styles.inputWrap}>
-              <select id="registrationAuthority" value={values.registrationAuthority ?? ""} onChange={(event) => setValue("registrationAuthority", event.target.value)} disabled={submitting} style={{ width: "100%", border: 0, background: "transparent", color: "#123047", minHeight: 48 }}>
+              <select id="registrationAuthority" required value={values.registrationAuthority ?? ""} onChange={(event) => setValue("registrationAuthority", event.target.value)} disabled={submitting} style={{ width: "100%", border: 0, background: "transparent", color: "#123047", minHeight: 48 }}>
                 <option value="">Select registration authority</option>
                 {authorityOptions.map((option) => <option key={option} value={option}>{option}</option>)}
               </select>
@@ -392,21 +555,43 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
               )}
             </div>
           )}
-        </div>
-      </div>
-      <label style={{ display: "flex", gap: 9, alignItems: "flex-start", color: "#526779", fontSize: 12, lineHeight: 1.6 }}>
+        </div>}
+        </>}
+      </div> : null}
+      {registrationStep === 3 && <section aria-labelledby="organization-review-heading">
+        <h3 id="organization-review-heading">Review organisation application</h3>
+        <p className={styles.formNote}>Check the information before submitting it for Platform Administration review.</p>
+        <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+          {[
+            ["Organisation type", values.organizationType], ["Registration status", values.registrationStatus],
+            ["Organisation name", values.organizationDisplayName], ["Legal structure", values.legalStructure],
+            ["Registration number", values.registrationNumber], ["Registration authority", resolvedValue("registrationAuthority")],
+            ["Country", values.countryName || values.countryCode], ["County / region", resolvedValue("county")], ["City / town", resolvedValue("city")],
+            ["Official email", values.contactEmail], ["Official phone", values.contactPhone],
+            ["Representative", [values.representativeFirstName, values.representativeLastName].filter(Boolean).join(" ")],
+            ["Representative email", values.representativeEmail], ["Representative position", values.representativePosition],
+            ["Relationship", values.registrationRelationship]
+          ].filter((item) => Boolean(item[1])).map(([label, value]) => <div key={String(label)}><dt style={{ color: "#718293", fontSize: 11 }}>{label}</dt><dd style={{ margin: 0, color: "#123047", fontSize: 13 }}>{value}</dd></div>)}
+        </dl>
+      </section>}
+      {typeStepComplete && registrationStep === 3 && <label style={{ display: "flex", gap: 9, alignItems: "flex-start", color: "#526779", fontSize: 12, lineHeight: 1.6 }}>
         <input type="checkbox" checked={authority} onChange={(event) => setAuthority(event.target.checked)} />
         <span>I confirm that I am authorised to submit this application on behalf of the organisation and that the information is accurate. *</span>
-      </label>
-      <label style={{ display: "flex", gap: 9, alignItems: "flex-start", color: "#526779", fontSize: 12, lineHeight: 1.6 }}>
+      </label>}
+      {typeStepComplete && registrationStep === 3 && <label style={{ display: "flex", gap: 9, alignItems: "flex-start", color: "#526779", fontSize: 12, lineHeight: 1.6 }}>
         <input type="checkbox" checked={privacy} onChange={(event) => setPrivacy(event.target.checked)} />
         <span>I acknowledge the AssetPass privacy notice and consent to processing the representative and organisation details for this application. *</span>
-      </label>
+      </label>}
       {error && <div className={styles.error} role="alert">{error}</div>}
-      <div style={{ display: "flex", gap: 10 }}>
-        <button type="button" className={styles.submit} style={{ background: "#fff", color: "#123047", borderColor: "#d5dfe7" }} onClick={onBack} disabled={submitting}>Back</button>
-        <button type="submit" className={styles.submit} disabled={submitting} aria-busy={submitting}>{submitting ? "Submitting…" : "Submit organisation application"}</button>
-      </div>
+      {typeStepComplete && <div style={{ display: "flex", gap: 10 }}>
+        {registrationStep === 1 && <button type="button" className={styles.submit} style={{ background: "#fff", color: "#123047", borderColor: "#d5dfe7" }} onClick={() => setTypeStepComplete(false)} disabled={submitting}>Back to organisation type</button>}
+        {registrationStep === 2 && <button type="button" className={styles.submit} style={{ background: "#fff", color: "#123047", borderColor: "#d5dfe7" }} onClick={() => setRegistrationStep(1)} disabled={submitting}>Back</button>}
+        {registrationStep === 3 && <button type="button" className={styles.submit} style={{ background: "#fff", color: "#123047", borderColor: "#d5dfe7" }} onClick={() => setRegistrationStep(2)} disabled={submitting}>Back</button>}
+        {registrationStep === 1 && <button type="button" className={styles.submit} onClick={continueToRepresentative} disabled={submitting}>Continue to representative</button>}
+        {registrationStep === 2 && <button type="button" className={styles.submit} onClick={continueToReview} disabled={submitting}>Review application</button>}
+        {registrationStep === 3 && <button type="submit" className={styles.submit} disabled={submitting} aria-busy={submitting}>{submitting ? "Submitting…" : "Submit organisation application"}</button>}
+      </div>}
+      </>)}
     </form>
   );
 }

@@ -1,5 +1,4 @@
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3001/api/v1";
+const API_BASE_URL = "/api/v1";
 
 export type IdentityOrganization = {
   id: string;
@@ -23,11 +22,30 @@ export type AvailableWorkspace = {
   href: string;
 };
 
+export type ApplicationEntitlementState = {
+  active: boolean;
+  grantedAt: string | null;
+};
+
+export type MarketplaceOrganizationRepresentation = {
+  grantId: string;
+  organizationId: string;
+  displayName: string;
+  effectiveAt: string;
+  expiresAt: string | null;
+  authorityBasis: string;
+};
+
 export type AuthenticatedUser = {
   id: string;
   fullName: string;
   email: string;
   status: string;
+  applicationEntitlements?: {
+    assetpassApp: ApplicationEntitlementState;
+    marketplace: ApplicationEntitlementState;
+  };
+  marketplaceOrganizationRepresentations?: MarketplaceOrganizationRepresentation[];
   profile: {
     firstName: string;
     middleName: string | null;
@@ -35,8 +53,12 @@ export type AuthenticatedUser = {
     phoneNumber: string;
     alternativePhone: string | null;
     countryCode: string;
+    regionId: string | null;
+    cityId: string | null;
     county: string | null;
     city: string | null;
+    physicalAddress: string | null;
+    postalAddress: string | null;
     occupation: string | null;
     preferredContactMethod: string;
     profilePhotoUrl: string | null;
@@ -172,6 +194,12 @@ export async function login(
   email: string,
   password: string,
 ): Promise<LoginResponse> {
+  // Do not let the initial cookie-session restore finish after this login
+  // and clear the freshly authenticated in-memory access token.
+  if (restoreInFlight) {
+    await restoreInFlight.catch(() => null);
+  }
+
   const response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: "POST",
     credentials: "include",
@@ -320,6 +348,12 @@ export async function apiFetch(
 ): Promise<Response> {
   const url = `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 
+  const method = (init.method ?? "GET").toUpperCase();
+  const csrfRequired = ["POST", "PUT", "PATCH", "DELETE"].includes(method);
+  const requestCsrfToken = csrfRequired
+    ? csrfToken ?? (await bootstrapCsrfToken())
+    : null;
+
   const makeRequest = (token: string | null) => {
     const headers = new Headers(init.headers);
 
@@ -327,6 +361,9 @@ export async function apiFetch(
 
     if (token) {
       headers.set("Authorization", `Bearer ${token}`);
+    }
+    if (requestCsrfToken) {
+      headers.set("X-CSRF-Token", requestCsrfToken);
     }
 
     return fetch(url, {
@@ -350,6 +387,149 @@ export async function apiFetch(
 
   response = await makeRequest(refreshedToken);
   return response;
+}
+
+
+
+export type ProfileUpdateInput = {
+  firstName: string;
+  middleName?: string | null;
+  lastName: string;
+  phoneNumber: string;
+  alternativePhone?: string | null;
+  countryCode: string;
+  countryName?: string;
+  county?: string | null;
+  city?: string | null;
+  physicalAddress?: string | null;
+  postalAddress?: string | null;
+  occupation?: string | null;
+  preferredContactMethod: "email" | "phone";
+};
+
+export async function updateProfile(input: ProfileUpdateInput): Promise<AuthenticatedUser> {
+  const response = await apiFetch("/auth/profile", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const payload = await readPayload<{ message?: unknown }>(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(payload, "Unable to update your profile. Please review your details and try again."));
+  }
+  const user = await restoreSession();
+  if (!user) throw new Error("Your session could not be refreshed. Sign in again.");
+  return user;
+}
+
+export type AppActivationProfile = {
+  firstName: string;
+  middleName: string | null;
+  lastName: string;
+  phoneNumber: string;
+  alternativePhone: string | null;
+  countryCode: string;
+  county: string | null;
+  city: string | null;
+  physicalAddress: string | null;
+  postalAddress: string | null;
+  occupation: string | null;
+  preferredContactMethod: 'email' | 'phone';
+};
+
+export async function activateAssetPassApp(
+  profile: AppActivationProfile,
+  termsAccepted: boolean,
+  privacyNoticeAcknowledged: boolean,
+): Promise<AuthenticatedUser> {
+  const response = await apiFetch('/auth/application-entitlements/assetpass-app/opt-in', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ profile, termsAccepted, privacyNoticeAcknowledged }),
+  });
+  const payload = await readPayload<{ message?: unknown }>(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(payload, 'Unable to enable AssetPass App. Please review your details and try again.'));
+  }
+  return refreshAuthenticatedIdentity();
+}
+
+export async function optInMarketplace(): Promise<void> {
+  const response = await apiFetch("/auth/application-entitlements/marketplace/opt-in", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ acknowledgementAccepted: true, marketplaceTermsAccepted: true }),
+  });
+  const payload = await readPayload<{ message?: unknown }>(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(payload, "Unable to activate Marketplace participation."));
+  }
+  await restoreSession();
+}
+
+export async function revokeMarketplace(reason: string): Promise<void> {
+  const response = await apiFetch("/auth/application-entitlements/marketplace/revoke", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason }),
+  });
+  const payload = await readPayload<{ message?: unknown }>(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(payload, "Unable to revoke Marketplace participation."));
+  }
+  await restoreSession();
+}
+
+export async function requestPasswordReset(email: string): Promise<{ message: string }> {
+  const response = await fetch(`${API_BASE_URL}/auth/password-reset/request`, {
+    method: "POST",
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  const payload = await readPayload<{ message?: string }>(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(payload, "Unable to request password reset. Please try again."));
+  }
+  return { message: payload?.message ?? "If an account exists for that email address, password reset instructions will be sent shortly." };
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/auth/password-reset/confirm`, {
+    method: "POST",
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ token, newPassword }),
+  });
+  const payload = await readPayload<{ message?: unknown }>(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(payload, "This reset link is invalid or has expired."));
+  }
+  clearLocalSession();
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  if (!accessToken) throw new Error("Your session has expired. Sign in again.");
+  const token = csrfToken ?? (await bootstrapCsrfToken());
+  const response = await fetch(`${API_BASE_URL}/auth/change-password`, {
+    method: "POST",
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Authorization: `Bearer ${accessToken}`,
+      "X-CSRF-Token": token,
+    },
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  const payload = await readPayload<{ message?: unknown }>(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(payload, "Unable to change your password. Please try again."));
+  }
+  clearLocalSession();
 }
 
 export async function logout(): Promise<void> {
@@ -399,6 +579,7 @@ export type RegistrationInput = {
   phoneNumber: string;
   alternativePhone?: string;
   countryCode?: string;
+  countryName?: string;
   county?: string;
   city?: string;
   physicalAddress?: string;
@@ -438,7 +619,7 @@ export async function registerAccount(input: RegistrationInput): Promise<{ messa
   if (!response.ok) {
     throw new Error(getErrorMessage(payload, "Unable to create your account. Please try again."));
   }
-  return { message: payload?.message ?? "Registration successful. Your account is active and you can sign in now." };
+  return { message: payload?.message ?? "Registration received. If this is a new account, it will be available for sign-in after internal review." };
 }
 
 export async function verifyEmailAddress(token: string): Promise<{ message: string }> {
@@ -540,6 +721,10 @@ export type OrganizationOnboardingInput = {
   privacyNoticeAcknowledged: true;
   organizationDisplayName: string;
   organizationType: string;
+  registrationStatus: 'registered' | 'established_by_law' | 'provisional' | 'informal' | 'emerging' | 'not_registered';
+  establishmentReference?: string;
+  organizationSubtype?: string;
+  governanceDescription?: string;
   legalName?: string;
   industrySector?: string;
   legalStructure?: string;
@@ -552,6 +737,7 @@ export type OrganizationOnboardingInput = {
   website?: string;
   description?: string;
   countryCode?: string;
+  countryName?: string;
   county?: string;
   city?: string;
   physicalAddress: string;
@@ -562,20 +748,48 @@ export type OrganizationOnboardingInput = {
 
 export async function submitOrganizationOnboardingApplication(
   input: OrganizationOnboardingInput,
-): Promise<{ applicationId: string; status: string; message: string }> {
+): Promise<{
+  applicationId: string;
+  organizationId: string;
+  status: string;
+  message: string;
+  onboardingSessionToken: string;
+  onboardingSessionExpiresAt: string;
+  verificationEmailSent: boolean;
+}> {
   const response = await fetch(`${API_BASE_URL}/organizations/onboarding/applications`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(input),
   });
-  const payload = await readPayload<{ applicationId?: string; status?: string; message?: unknown }>(response);
+  const payload = await readPayload<{
+    applicationId?: string;
+    organizationId?: string;
+    status?: string;
+    message?: unknown;
+    onboardingSessionToken?: string;
+    onboardingSessionExpiresAt?: string;
+    verificationEmailSent?: boolean;
+  }>(response);
   if (!response.ok) throw new Error(getErrorMessage(payload, "Unable to submit the organisation application."));
-  if (!payload || typeof payload.applicationId !== "string") throw new Error("The onboarding service returned an invalid response.");
+  if (
+    !payload ||
+    typeof payload.applicationId !== "string" ||
+    typeof payload.organizationId !== "string" ||
+    typeof payload.onboardingSessionToken !== "string" ||
+    typeof payload.onboardingSessionExpiresAt !== "string"
+  ) {
+    throw new Error("The onboarding service returned an invalid application or session response.");
+  }
   return {
     applicationId: payload.applicationId,
-    status: payload.status ?? "pending_email_verification",
-    message: typeof payload.message === "string" ? payload.message : "Check the representative email address for a verification link.",
+    organizationId: payload.organizationId,
+    status: payload.status ?? "submitted_for_review",
+    message: typeof payload.message === "string" ? payload.message : "Your organisation application has been submitted for platform review.",
+    onboardingSessionToken: payload.onboardingSessionToken,
+    onboardingSessionExpiresAt: payload.onboardingSessionExpiresAt,
+    verificationEmailSent: payload.verificationEmailSent === true,
   };
 }
 
@@ -600,6 +814,18 @@ export async function verifyOrganizationOnboardingEmail(token: string): Promise<
   };
 }
 
+export type OrganizationOnboardingEvidenceData = {
+  id: string;
+  evidenceType: string;
+  originalFileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+  uploadStatus: string;
+  reviewStatus: string;
+  uploadedAt: string | null;
+  reviewedAt: string | null;
+};
+
 export type OrganizationOnboardingSessionData = {
   applicationId: string;
   status: string;
@@ -607,6 +833,9 @@ export type OrganizationOnboardingSessionData = {
   organization: { id: string; displayName: string; status: string } | null;
   submittedAt: string | null;
   updatedAt: string;
+  evidenceUploadEnabled: boolean;
+  requiredEvidenceTypes: string[];
+  evidence: OrganizationOnboardingEvidenceData[];
 };
 
 export async function getOrganizationOnboardingSession(token: string): Promise<OrganizationOnboardingSessionData> {
@@ -623,6 +852,54 @@ export async function getOrganizationOnboardingSession(token: string): Promise<O
   return payload;
 }
 
+export async function uploadOrganizationEvidence(
+  token: string,
+  evidenceType: string,
+  file: File,
+): Promise<void> {
+  const createResponse = await fetch(`${API_BASE_URL}/organizations/onboarding/session/evidence/upload-url`, {
+    method: 'POST',
+    credentials: 'omit',
+    cache: 'no-store',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-Organization-Onboarding-Session': token,
+    },
+    body: JSON.stringify({
+      evidenceType,
+      originalFileName: file.name,
+      contentType: file.type,
+      fileSizeBytes: file.size,
+    }),
+  });
+  const upload = await readPayload<{ evidenceId: string; uploadUrl: string; method: 'PUT'; headers: Record<string, string> } & { message?: unknown }>(createResponse);
+  if (!createResponse.ok || !upload || typeof upload.uploadUrl !== 'string') {
+    throw new Error(getErrorMessage(upload, 'Unable to prepare a secure evidence upload.'));
+  }
+
+  const storageResponse = await fetch(upload.uploadUrl, {
+    method: upload.method,
+    headers: upload.headers,
+    body: file,
+    credentials: 'omit',
+    cache: 'no-store',
+  });
+  if (!storageResponse.ok) {
+    throw new Error('The evidence file could not be uploaded to private storage. Please try again.');
+  }
+
+  const completeResponse = await fetch(`${API_BASE_URL}/organizations/onboarding/session/evidence/${encodeURIComponent(upload.evidenceId)}/complete`, {
+    method: 'POST',
+    credentials: 'omit',
+    cache: 'no-store',
+    headers: { Accept: 'application/json', 'X-Organization-Onboarding-Session': token },
+  });
+  const completion = await readPayload<{ message?: unknown }>(completeResponse);
+  if (!completeResponse.ok) {
+    throw new Error(getErrorMessage(completion, 'The uploaded evidence could not be verified. Please upload it again.'));
+  }
+}
 export async function closeOrganizationOnboardingSession(token: string): Promise<void> {
   const response = await fetch(`${API_BASE_URL}/organizations/onboarding/session/close`, {
     method: "POST",
