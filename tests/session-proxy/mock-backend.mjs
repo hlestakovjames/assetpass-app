@@ -33,7 +33,7 @@ function userIdentity(key) {
   return {
     id: "shared-session-test-user",
     fullName: [sessions.app.profile.firstName, sessions.app.profile.middleName, sessions.app.profile.lastName].filter(Boolean).join(" "),
-    email: "session-test@example.test",
+    email: key === "app" ? "app@example.test" : "marketplace@example.test",
     status: "active",
     profile: key === "app" ? sessions.app.profile : null,
     platformRoles: successionAccepted && key === "app" ? ["Global Administrator"] : [],
