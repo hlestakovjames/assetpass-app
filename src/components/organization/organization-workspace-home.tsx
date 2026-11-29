@@ -16,12 +16,7 @@ export function OrganizationWorkspaceHome() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    if (status === "loading") return;
-    if (status !== "authenticated") {
-      setError("Sign in to view your organization memberships.");
-      setLoading(false);
-      return;
-    }
+    if (status !== "authenticated") return;
 
     let active = true;
     organizationApi.mine()
@@ -61,7 +56,7 @@ export function OrganizationWorkspaceHome() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Choose an organization to manage its members and, as the asset modules become available, its assets and lifecycle operations. Your personal account remains separate from each organization membership.</p>
         {error && <div role="alert" className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>}
         {notice && <div role="status" className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</div>}
-        {loading ? <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Loading your organization memberships…</div> : (
+        {status !== "loading" && status !== "authenticated" ? <div role="alert" className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Sign in to view your organization memberships.</div> : loading ? <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Loading your organization memberships…</div> : (
           <>
             <section className="mt-8"><div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Active workspaces</h2><span className="text-sm text-slate-500">{active.length} available</span></div>
               {active.length ? <div className="mt-4 grid gap-4 md:grid-cols-2">{active.map((item) => <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-start justify-between gap-3"><div><h3 className="font-semibold">{item.display_name}</h3><p className="mt-1 text-sm text-slate-500">{item.category}</p></div><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Active</span></div><div className="mt-5 flex flex-wrap gap-2"><Link href={`/organization/${item.id}`} className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">Open workspace</Link><Link href={`/organization/${item.id}/members`} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Manage members</Link></div></article>)}</div> : <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-sm text-slate-500">You do not currently have an active organization workspace.</div>}
