@@ -58,9 +58,9 @@ export type PlatformSensitiveAccessGrant = {
   id: string;
   requesterUserId: string;
   approverUserId: string | null;
-  resourceType: "organization_evidence";
+  resourceType: "organization_evidence" | "platform_user_directory";
   resourceId: string;
-  organizationId: string;
+  organizationId: string | null;
   purpose: string;
   caseReference: string;
   reason: string;
@@ -115,7 +115,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const platformApi = {
   organizations: () => request<PlatformOrganization[]>("/platform/organizations"),
   requestSensitiveAccess: (input: {
-    resourceType: "organization_evidence"; resourceId: string; organizationId: string;
+    resourceType: "organization_evidence" | "platform_user_directory"; resourceId: string; organizationId: string | null;
     purpose: string; caseReference: string; reason: string; durationMinutes: number;
   }) => request<PlatformSensitiveAccessGrant>("/platform/sensitive-access/requests", {
     method: "POST", body: JSON.stringify(input),
