@@ -26,6 +26,7 @@ export function RolesPermissionsManagement() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [directoryAccessBlocked, setDirectoryAccessBlocked] = useState(false);
   const [notice, setNotice] = useState("");
 
   const selectedAssignment = useMemo(
@@ -56,6 +57,7 @@ export function RolesPermissionsManagement() {
     setRoles(nextRoles);
     setAssignments(nextAssignments);
     setPermissions(nextPermissions);
+    setDirectoryAccessBlocked(false);
     setSelectedRoleId((current) =>
       nextAssignments.some((item) => item.id === current)
         ? current
@@ -66,28 +68,46 @@ export function RolesPermissionsManagement() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
+    Promise.allSettled([
       platformApi.roleCandidates(),
       platformApi.roleCatalog(),
       platformApi.roleAssignments(),
       platformApi.permissions(),
-    ])
-      .then(([userList, roleList, assignmentList, permissionList]) => {
-        if (!active) return;
-        setUsers(userList);
-        setRoles(roleList);
-        setAssignments(assignmentList);
-        setPermissions(permissionList);
-        const firstDelegated = assignmentList.find((item) => item.role !== "Global Administrator");
-        setSelectedRoleId(firstDelegated?.id ?? assignmentList[0]?.id ?? "");
-        const firstEligible = userList.find((user) => user.status === "active" && user.approvalStatus === "approved");
-        setAssignUserId(firstEligible?.id ?? "");
-        setAssignRole(roleList.find((item) => item.role === "Central Platform Administrator")?.role
-          ?? roleList.find((item) => item.role !== "Global Administrator")?.role
+    ]).then((results) => {
+      if (!active) return;
+      const [userResult, roleResult, assignmentResult, permissionResult] = results;
+      if (roleResult.status === "fulfilled") {
+        setRoles(roleResult.value);
+        setAssignRole(roleResult.value.find((item) => item.role === "Central Platform Administrator")?.role
+          ?? roleResult.value.find((item) => item.role !== "Global Administrator")?.role
           ?? "");
-      })
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Unable to load platform role and permission data."))
-      .finally(() => { if (active) setLoading(false); });
+      }
+      if (permissionResult.status === "fulfilled") setPermissions(permissionResult.value);
+      if (userResult.status === "fulfilled" && assignmentResult.status === "fulfilled") {
+        setUsers(userResult.value);
+        setAssignments(assignmentResult.value);
+        setDirectoryAccessBlocked(false);
+        const firstDelegated = assignmentResult.value.find((item) => item.role !== "Global Administrator");
+        setSelectedRoleId(firstDelegated?.id ?? assignmentResult.value[0]?.id ?? "");
+        const firstEligible = userResult.value.find((user) => user.status === "active" && user.approvalStatus === "approved");
+        setAssignUserId(firstEligible?.id ?? "");
+      } else {
+        setUsers([]);
+        setAssignments([]);
+        const failure = userResult.status === "rejected" ? userResult.reason
+          : assignmentResult.status === "rejected" ? assignmentResult.reason : null;
+        if (failure) {
+          const message = failure instanceof Error ? failure.message : "Unable to load protected platform user identities.";
+          setError(message);
+          setDirectoryAccessBlocked(/grant|sensitive access/i.test(message));
+        }
+      }
+      const catalogueFailure = roleResult.status === "rejected" ? roleResult.reason
+        : permissionResult.status === "rejected" ? permissionResult.reason : null;
+      if (catalogueFailure) {
+        setError(catalogueFailure instanceof Error ? catalogueFailure.message : "Unable to load platform role and permission catalogues.");
+      }
+    }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
 
@@ -245,7 +265,13 @@ export function RolesPermissionsManagement() {
                     </button>
                   </article>
                 ))}
-                {assignments.length === 0 && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No platform role assignments are currently recorded.</p>}
+                {assignments.length === 0 && (
+                  <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+                    {directoryAccessBlocked
+                      ? "Request approved platform user-directory access to view existing assignments."
+                      : "No platform role assignments are currently recorded."}
+                  </p>
+                )}
               </div>
             )}
           </DataPanel>
