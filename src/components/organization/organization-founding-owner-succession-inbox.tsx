@@ -11,10 +11,12 @@ export function OrganizationFoundingOwnerSuccessionInbox({ organizationId }: { o
   const reload = useCallback(async () => setRequests(await organizationApi.myFoundingOwnerSuccession(organizationId)), [organizationId]);
   useEffect(() => {
     let active = true;
-    reload().catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load succession requests."); })
+    organizationApi.myFoundingOwnerSuccession(organizationId)
+      .then((items) => { if (active) setRequests(items); })
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load succession requests."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [reload]);
+  }, [organizationId]);
   async function accept(id: string) {
     setSaving(true); setError(""); setNotice("");
     try { await organizationApi.acceptFoundingOwnerSuccession(organizationId, id); await reload(); setNotice("You accepted the Founding Owner appointment."); }
