@@ -90,7 +90,8 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
 
   try {
     origins = getOrigins(request);
-  } catch {
+  } catch (error) {
+    console.error("[assetpass-api-proxy] origin configuration rejected", error instanceof Error ? error.message : "unknown error");
     return Response.json({ message: "The API proxy is unavailable." }, { status: 503 });
   }
 
