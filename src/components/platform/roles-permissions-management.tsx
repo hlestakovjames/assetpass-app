@@ -7,11 +7,11 @@ import {
   type PlatformPermission,
   type PlatformRoleAssignment,
   type PlatformRoleDefinition,
-  type PlatformUser,
+  type PlatformRoleCandidate,
 } from "@/features/platform/platform-api";
 
 export function RolesPermissionsManagement() {
-  const [users, setUsers] = useState<PlatformUser[]>([]);
+  const [users, setUsers] = useState<PlatformRoleCandidate[]>([]);
   const [roles, setRoles] = useState<PlatformRoleDefinition[]>([]);
   const [assignments, setAssignments] = useState<PlatformRoleAssignment[]>([]);
   const [permissions, setPermissions] = useState<PlatformPermission[]>([]);
@@ -46,7 +46,7 @@ export function RolesPermissionsManagement() {
 
   async function reload() {
     const [nextUsers, nextRoles, nextAssignments, nextPermissions] = await Promise.all([
-      platformApi.users(),
+      platformApi.roleCandidates(),
       platformApi.roleCatalog(),
       platformApi.roleAssignments(),
       platformApi.permissions(),
@@ -66,7 +66,7 @@ export function RolesPermissionsManagement() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      platformApi.users(),
+      platformApi.roleCandidates(),
       platformApi.roleCatalog(),
       platformApi.roleAssignments(),
       platformApi.permissions(),
@@ -194,7 +194,7 @@ export function RolesPermissionsManagement() {
               <span className="text-xs font-medium text-slate-600">Active user</span>
               <select value={assignUserId} onChange={(event) => setAssignUserId(event.target.value)} disabled={saving || loading} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
                 <option value="">Select a user</option>
-                {eligibleUsers.map((user) => <option key={user.id} value={user.id}>{user.fullName} · {user.email}</option>)}
+                {eligibleUsers.map((user) => <option key={user.id} value={user.id}>{user.fullName}</option>)}
               </select>
             </label>
             <label className="mt-3 block">
@@ -229,7 +229,7 @@ export function RolesPermissionsManagement() {
                         <span className="text-sm font-semibold">{assignment.role}</span>
                         <span className="text-xs text-slate-500">{assignment.role === "Global Administrator" ? "Full operational authority" : `${assignment.permissionKeys.length} delegated permissions`}</span>
                       </span>
-                      <span className="mt-1 block text-xs text-slate-500">{assignment.user?.fullName ?? "User unavailable"} · {assignment.user?.email ?? "No email"}</span>
+                      <span className="mt-1 block text-xs text-slate-500">{assignment.user?.fullName ?? "User unavailable"}</span>
                       {assignment.reason && <span className="mt-1 block text-xs text-slate-400">Reason: {assignment.reason}</span>}
                     </button>
                   </article>
