@@ -5,6 +5,8 @@ const origin = "http://app.localhost:3000";
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();
 const page = await context.newPage();
+page.on("pageerror", (error) => process.stderr.write("BROWSER PAGE ERROR: " + error.stack + "\\n"));
+page.on("console", (message) => { if (message.type() === "error") process.stderr.write("BROWSER CONSOLE ERROR: " + message.text() + "\\n"); });
 
 try {
   await page.goto(origin + "/session-probe.html", { waitUntil: "load" });
@@ -20,9 +22,15 @@ try {
   assert.equal(login.status, 200, "test account login must succeed");
 
   await page.goto(origin + "/organization/app-org-1", { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", {
-    name: "Governance appointment awaiting your acceptance",
-  }).waitFor();
+  try {
+    await page.getByRole("heading", { name: "App Test Organization" }).waitFor({ timeout: 10000 });
+    await page.getByRole("heading", {
+      name: "Governance appointment awaiting your acceptance",
+    }).waitFor({ timeout: 10000 });
+  } catch (error) {
+    process.stderr.write("WORKSPACE PAGE TEXT: " + await page.locator("body").innerText() + "\\n");
+    throw error;
+  }
   await page.getByText("Planned governance transition with independent review.").waitFor();
 
   await page.getByRole("button", { name: "Accept appointment" }).click();
