@@ -46,12 +46,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   }, [organizationId]);
 
   useEffect(() => {
-    if (status === "loading") return;
-    if (status !== "authenticated") {
-      setError("Sign in to view organization members and access rules.");
-      setLoading(false);
-      return;
-    }
+    if (status !== "authenticated") return;
 
     let active = true;
     Promise.all([organizationApi.workspace(organizationId), organizationApi.members(organizationId)])
@@ -211,7 +206,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
         <p className="mt-2 text-sm text-slate-600">{workspace?.organization.displayName ?? "Organization workspace"} · Manage membership and organization-scoped roles.</p>
         {error && <div role="alert" className="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</div>}
         {notice && <div role="status" className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</div>}
-        {loading ? <p className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Loading members and access rules…</p> : workspace && (
+        {status !== "loading" && status !== "authenticated" ? <div role="alert" className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Sign in to view organization members and access rules.</div> : loading ? <p className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Loading members and access rules…</p> : workspace && (
           <>
             {!canManage && <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">You can view this workspace, but your role does not permit member administration.</div>}
             <div className="mt-8 grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
