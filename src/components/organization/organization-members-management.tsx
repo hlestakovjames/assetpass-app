@@ -153,7 +153,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
                       <summary className="cursor-pointer list-none">
                         <span className="flex items-start justify-between gap-3">
                           <span>
-                            <span className="block text-sm font-semibold">{role.name}</span>
+                            <span className="flex flex-wrap items-center gap-2 text-sm font-semibold">{role.name}{(role.key === "organization_admin" || role.key === "organization_member") && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Legacy · existing assignments only</span>}</span>
                             <span className="mt-1 block text-xs text-slate-500">{role.description ?? "No additional description."}</span>
                           </span>
                           <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{role.permissions.length} permissions</span>
