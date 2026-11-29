@@ -67,6 +67,9 @@ jobs:
         run: npm install --no-save --no-audit --no-fund @playwright/test@1.56.1
       - name: Install Chromium headless shell
         run: npx playwright install --only-shell chromium
+
+      - name: Verify App BFF host, origin, cookie and body protections
+        run: node tests/api-proxy-smoke.mjs
       - name: Start isolated authentication backend
         run: node tests/session-proxy/mock-backend.mjs > /tmp/assetpass-auth-mock.log 2>&1 &
       - name: Start App
@@ -146,6 +149,3 @@ jobs:
             cat /tmp/assetpass-app.log || true
             exit 1
           }
-
-      - name: Verify App BFF host, origin, cookie and body protections
-        run: node tests/api-proxy-smoke.mjs
