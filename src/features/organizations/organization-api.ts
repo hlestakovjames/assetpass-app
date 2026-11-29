@@ -163,6 +163,8 @@ export const organizationApi = {
     request<{ id: string; revoked: boolean }>(`/organizations/${organizationId}/departments/${departmentId}/members/${membershipId}`, {
       method: "DELETE", body: JSON.stringify({ reason }),
     }),
+  myFoundingOwnerSuccession: (organizationId: string) =>
+    request<OrganizationGovernanceSuccession[]>(`/organizations/${organizationId}/governance/succession/mine`),
   foundingOwnerSuccession: (organizationId: string) =>
     request<{ currentAppointment: { id: string; userId: string } | null; history: OrganizationGovernanceSuccession[] }>(
       `/organizations/${organizationId}/governance/succession`,
