@@ -9,6 +9,7 @@ import { OrganizationMarketplaceManagement } from "@/components/organization/org
 import { OrganizationDepartmentsManagement } from "@/components/organization/organization-departments-management";
 import { OrganizationGovernanceSuccessionManagement } from "@/components/organization/organization-governance-succession-management";
 import { OrganizationFoundingOwnerSuccessionInbox } from "@/components/organization/organization-founding-owner-succession-inbox";
+import { OrganizationProfileManagement } from "@/components/organization/organization-profile-management";
 
 export function OrganizationWorkspaceDashboard({ organizationId }: { organizationId: string }) {
   const [workspace, setWorkspace] = useState<OrganizationWorkspace | null>(null);
@@ -37,6 +38,12 @@ export function OrganizationWorkspaceDashboard({ organizationId }: { organizatio
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6"><p className="text-sm font-semibold">Asset register</p><p className="mt-2 text-sm leading-6 text-slate-500">Organization asset registration and QR identity workflows will be connected in the asset module phase.</p><span className="mt-5 inline-block text-xs font-semibold text-slate-400">Not yet connected</span></div>
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6"><p className="text-sm font-semibold">Lifecycle operations</p><p className="mt-2 text-sm leading-6 text-slate-500">Maintenance, custody, transfers and disposal will use the organization context and permission model.</p><span className="mt-5 inline-block text-xs font-semibold text-slate-400">Not yet connected</span></div>
             </div>
+            {workspace.permissions.includes("organization.profile.manage") && (
+              <OrganizationProfileManagement
+                organizationId={organizationId}
+                onSaved={async () => setWorkspace(await organizationApi.workspace(organizationId))}
+              />
+            )}
             {workspace.permissions.includes("organization.marketplace.participation.manage") && (
               <OrganizationMarketplaceManagement
                 organizationId={organizationId}
