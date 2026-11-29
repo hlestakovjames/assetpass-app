@@ -148,6 +148,16 @@ export function OrganizationMembersManagement({ organizationId }: { organization
                   <p className="mt-1 text-sm leading-6 text-slate-500">The system-defined role catalogue shows the permissions each operational role receives. Role assignment does not grant access outside the active organization, assigned duties or applicable workflow safeguards. Department Manager asset permissions remain withheld until department-level scope enforcement is available.</p>
                 </div>
                 <div className="mt-5 grid gap-3 md:grid-cols-2">
+                  <article className="rounded-xl border border-violet-200 bg-violet-50/40 p-4 md:col-span-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-semibold text-violet-950">Founding Owner</h3>
+                      <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold text-violet-800">Governance appointment · not an operational role</span>
+                    </div>
+                    <p className="mt-2 text-xs leading-5 text-violet-900">The Founding Owner can oversee organization governance, manage membership and appoint operational roles, and control Marketplace participation and representation. This appointment does not automatically grant asset registration, custody, maintenance, transfer or disposal permissions.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {["organization.overview.read", "organization.governance.read", "organization.governance.manage", "organization.members.read", "organization.members.manage", "organization.roles.read", "organization.roles.manage", "organization.marketplace.participation.manage", "organization.marketplace.representatives.manage"].map((key) => <code key={key} className="rounded bg-white px-2 py-1 text-[10px] text-violet-800">{key}</code>)}
+                    </div>
+                  </article>
                   {roleCatalog.map((role) => (
                     <details key={role.id} className="rounded-xl border border-slate-200 p-4">
                       <summary className="cursor-pointer list-none">
