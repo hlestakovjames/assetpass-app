@@ -1,8 +1,8 @@
 import http from "node:http";
 
 const sessions = {
-  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, generation: 0, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
-  marketplace: { csrf: "marketplace-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, generation: 0, profile: null },
+  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
+  marketplace: { csrf: "marketplace-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, profile: null },
 };
 
 function sendJson(response, status, body, cookies = []) {
@@ -48,7 +48,7 @@ function userIdentity(key) {
   };
 }
 async function readBody(request) { let body = ""; for await (const chunk of request) body += chunk; return body ? JSON.parse(body) : {}; }
-function authorized(request, session) { return request.headers.authorization === "Bearer " + session.access; }
+function authorized(request, session) { return session.accessTokens.has(request.headers.authorization?.replace(/^Bearer /, "")); }
 let organizationInvitationStatus = "pending";
 let successionInvitationStatus = "approved";
 let successionAccepted = false;
@@ -74,6 +74,7 @@ const server = http.createServer(async (request, response) => {
     session.generation = 1;
     session.refresh = key + "-refresh-" + session.generation;
     session.access = key + "-access-" + session.generation;
+    session.accessTokens = new Set([session.access]);
     return sendJson(response, 200, { accessToken: session.access, user: userIdentity(key) }, cookieHeaders(session));
   }
 
@@ -87,6 +88,7 @@ const server = http.createServer(async (request, response) => {
     session.generation += 1;
     session.refresh = key + "-refresh-" + session.generation;
     session.access = key + "-access-" + session.generation;
+    session.accessTokens.add(session.access);
     return sendJson(response, 200, { accessToken: session.access }, [cookieHeaders(session)[0]]);
   }
 
@@ -108,6 +110,8 @@ const server = http.createServer(async (request, response) => {
       return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
     }
     session.refresh = null;
+    session.access = null;
+    session.accessTokens.clear();
     response.writeHead(204, {
       "cache-control": "no-store",
       "set-cookie": cookieHeaders(session, "", true),
