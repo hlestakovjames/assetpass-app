@@ -9,7 +9,7 @@ import {
 } from "@/features/organizations/organization-api";
 
 const AUTHORITY_LABELS: Record<MarketplaceAuthorityBasis, string> = {
-  organization_owner_approval: "Organisation Owner approval",
+  organization_owner_approval: "Founding Owner approval",
   organization_admin_approval: "Organisation Administrator approval",
   documented_delegation: "Documented delegation",
   legal_representative_verification: "Legal representative authority record",
@@ -24,9 +24,11 @@ function formatDate(value: string | null) {
 export function OrganizationMarketplaceManagement({
   organizationId,
   roleKeys,
+  governancePosition,
 }: {
   organizationId: string;
   roleKeys: string[];
+  governancePosition?: string | null;
 }) {
   const [data, setData] = useState<OrganizationMarketplaceParticipation | null>(null);
   const [members, setMembers] = useState<OrganizationMember[]>([]);
@@ -35,14 +37,14 @@ export function OrganizationMarketplaceManagement({
   const [acknowledged, setAcknowledged] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState("");
   const [authorityBasis, setAuthorityBasis] = useState<MarketplaceAuthorityBasis>(
-    roleKeys.includes("organization_owner") ? "organization_owner_approval" : "organization_admin_approval",
+    governancePosition === "founding_owner" || roleKeys.includes("organization_owner") ? "organization_owner_approval" : "organization_admin_approval",
   );
   const [authorityReference, setAuthorityReference] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const canUseOwnerApproval = roleKeys.includes("organization_owner");
+  const canUseOwnerApproval = governancePosition === "founding_owner" || roleKeys.includes("organization_owner");
   const canUseAdminApproval = roleKeys.includes("organization_admin");
   const authorityOptions = useMemo(() => {
     const options: MarketplaceAuthorityBasis[] = [];
