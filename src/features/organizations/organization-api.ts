@@ -42,6 +42,15 @@ export type OrganizationMember = {
   roles: Array<{ key: string; name: string }>;
 };
 
+export type OrganizationRoleDefinition = {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  permissions: Array<{ key: string; name: string; description: string }>;
+};
+
 export type MarketplaceAuthorityBasis =
   | "organization_owner_approval"
   | "organization_admin_approval"
@@ -86,6 +95,7 @@ export const organizationApi = {
   mine: () => request<OrganizationContext[]>("/organizations/mine"),
   workspace: (organizationId: string) => request<OrganizationWorkspace>(`/organizations/${organizationId}`),
   members: (organizationId: string) => request<OrganizationMember[]>(`/organizations/${organizationId}/members`),
+  roles: (organizationId: string) => request<OrganizationRoleDefinition[]>(`/organizations/${organizationId}/roles`),
   invite: (organizationId: string, email: string, roleKey: string) =>
     request<{ id: string; status: OrganizationMembershipStatus; email: string; fullName: string; role: string }>(`/organizations/${organizationId}/invitations`, {
       method: "POST", body: JSON.stringify({ email, roleKey }),
