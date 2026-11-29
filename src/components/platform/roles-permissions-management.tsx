@@ -221,7 +221,7 @@ export function RolesPermissionsManagement() {
                     <button onClick={() => setSelectedRoleId(assignment.id)} className="w-full text-left">
                       <span className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-semibold">{assignment.role}</span>
-                        <span className="text-xs text-slate-500">{assignment.permissionKeys.length} delegated permissions</span>
+                        <span className="text-xs text-slate-500">{assignment.role === "Global Administrator" ? "Full operational authority" : `${assignment.permissionKeys.length} delegated permissions`}</span>
                       </span>
                       <span className="mt-1 block text-xs text-slate-500">{assignment.user?.fullName ?? "User unavailable"} · {assignment.user?.email ?? "No email"}</span>
                       {assignment.reason && <span className="mt-1 block text-xs text-slate-400">Reason: {assignment.reason}</span>}
