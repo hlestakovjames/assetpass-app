@@ -141,19 +141,33 @@ export const organizationApi = {
   workspace: (organizationId: string) => request<OrganizationWorkspace>(`/organizations/${organizationId}`),
   members: (organizationId: string) => request<OrganizationMember[]>(`/organizations/${organizationId}/members`),
   roles: (organizationId: string) => request<OrganizationRoleDefinition[]>(`/organizations/${organizationId}/roles`),
-  invite: (organizationId: string, email: string, roleKey: string) =>
+  invite: (organizationId: string, email: string, roleKey: string, reason: string) =>
     request<{ id: string; status: OrganizationMembershipStatus; email: string; fullName: string; role: string }>(`/organizations/${organizationId}/invitations`, {
-      method: "POST", body: JSON.stringify({ email, roleKey }),
+      method: "POST", body: JSON.stringify({ email, roleKey, reason }),
     }),
   acceptInvitation: (organizationId: string, membershipId: string) =>
     request<{ membershipId: string; organizationId: string; status: OrganizationMembershipStatus }>(`/organizations/${organizationId}/members/${membershipId}/accept`, { method: "POST" }),
-  changeMemberStatus: (organizationId: string, membershipId: string, status: OrganizationMembershipStatus) =>
+  changeMemberStatus: (organizationId: string, membershipId: string, status: OrganizationMembershipStatus, reason: string) =>
     request<{ membershipId: string; status: OrganizationMembershipStatus }>(`/organizations/${organizationId}/members/${membershipId}/status`, {
-      method: "PATCH", body: JSON.stringify({ status }),
+      method: "PATCH", body: JSON.stringify({ status, reason }),
     }),
-  changeMemberRole: (organizationId: string, membershipId: string, roleKey: string) =>
+  changeMemberRole: (organizationId: string, membershipId: string, roleKey: string, reason: string) =>
     request<{ membershipId: string; role: { key: string; name: string } }>(`/organizations/${organizationId}/members/${membershipId}/role`, {
-      method: "PUT", body: JSON.stringify({ roleKey }),
+      method: "PUT", body: JSON.stringify({ roleKey, reason }),
+    }),
+  permissions: (organizationId: string) =>
+    request<OrganizationPermission[]>(`/organizations/${organizationId}/permissions`),
+  createRole: (organizationId: string, input: { key: string; name: string; description?: string; reason: string }) =>
+    request<OrganizationRoleDefinition>(`/organizations/${organizationId}/roles`, {
+      method: "POST", body: JSON.stringify(input),
+    }),
+  replaceRolePermissions: (organizationId: string, roleId: string, permissionKeys: string[], reason: string) =>
+    request<{ roleId: string; permissionKeys: string[] }>(`/organizations/${organizationId}/roles/${roleId}/permissions`, {
+      method: "PUT", body: JSON.stringify({ permissionKeys, reason }),
+    }),
+  deactivateRole: (organizationId: string, roleId: string, reason: string) =>
+    request<{ roleId: string; deactivated: boolean }>(`/organizations/${organizationId}/roles/${roleId}`, {
+      method: "DELETE", body: JSON.stringify({ reason }),
     }),
   departments: (organizationId: string) =>
     request<OrganizationDepartment[]>(`/organizations/${organizationId}/departments`),
