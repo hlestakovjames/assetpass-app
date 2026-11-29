@@ -178,7 +178,7 @@ export function UserManagement() {
           <div className="mt-4 space-y-3">
             {accessRequests.filter((item) => item.status === "pending").map((item) => (
               <article key={item.id} className="rounded-xl border border-slate-200 p-4">
-                <p className="text-sm font-semibold">{item.resourceType === "platform_user_directory" ? "Platform user directory" : "Organization evidence · " + item.organizationId}</p>
+                <p className="text-sm font-semibold">{item.resourceType === "platform_user_directory" ? "Platform user directory" : item.resourceType === "platform_organization_directory" ? "Platform organization directory" : "Organization evidence · " + item.organizationId}</p>
                 <p className="mt-2 text-xs text-slate-600">Purpose: {item.purpose.replaceAll("_", " ")} · Case: {item.caseReference} · Duration: {item.requestedDurationMinutes} minutes</p>
                 <p className="mt-1 text-xs leading-5 text-slate-600">{item.reason}</p>
                 {item.requesterUserId === user?.id
