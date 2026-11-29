@@ -32,8 +32,10 @@ function getOrigins(request: Request): {
   const publicUrl = new URL(configuredPublicOrigin || requestUrl.origin);
   const publicOrigin = publicUrl.origin;
   const requestHost = request.headers.get("host");
+  const requestHostMatches = !requestHost
+    || requestHost.toLowerCase() === publicUrl.host.toLowerCase();
   const requestOrigin = requestHost
-    ? new URL(`${publicUrl.protocol}//${requestHost}`).origin
+    ? requestHostMatches ? publicOrigin : ""
     : requestUrl.origin;
   const backendOrigin = new URL(configuredBackendOrigin || "http://localhost:3001");
 
@@ -49,7 +51,7 @@ function getOrigins(request: Request): {
     throw new Error("The AssetPass API proxy origin configuration is invalid.");
   }
 
-  if (requestOrigin !== publicOrigin) {
+  if (!requestHostMatches || requestOrigin !== publicOrigin) {
     throw new Error("This application origin is not allowed.");
   }
 
@@ -94,8 +96,12 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   try {
     origins = getOrigins(request);
   } catch (error) {
+    const originRejected = error instanceof Error && error.message === "This application origin is not allowed.";
     console.error("[assetpass-api-proxy] origin configuration rejected", error instanceof Error ? error.message : "unknown error");
-    return Response.json({ message: "The API proxy is unavailable." }, { status: 503 });
+    return Response.json(
+      { message: originRejected ? "Untrusted application origin." : "The API proxy is unavailable." },
+      { status: originRejected ? 403 : 503 },
+    );
   }
 
   const suppliedOrigin = request.headers.get("origin");
