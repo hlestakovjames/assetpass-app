@@ -35,7 +35,7 @@ export function UserManagement() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      platformApi.mySensitiveAccessRequests(),
+      platformApi.mySensitiveAccessRequests().catch(() => [] as PlatformSensitiveAccessGrant[]),
       platformApi.sensitiveAccessRequests().catch(() => [] as PlatformSensitiveAccessGrant[]),
     ]).then(async ([mine, queue]) => {
       if (!active) return;
