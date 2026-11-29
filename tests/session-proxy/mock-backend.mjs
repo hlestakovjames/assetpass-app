@@ -30,7 +30,18 @@ function cookieHeaders(session, refreshToken = session.refresh, clear = false) {
 }
 
 function userIdentity(key) {
-  return { id: key + "-user", fullName: key === "app" ? [sessions.app.profile.firstName, sessions.app.profile.middleName, sessions.app.profile.lastName].filter(Boolean).join(" ") : "marketplace Test User", email: key + "@example.test", status: "active", profile: key === "app" ? sessions.app.profile : null, platformRoles: [], platformPermissions: [], organizations: [], availableWorkspaces: [], defaultWorkspace: null };
+  return {
+    id: "shared-session-test-user",
+    fullName: [sessions.app.profile.firstName, sessions.app.profile.middleName, sessions.app.profile.lastName].filter(Boolean).join(" "),
+    email: "session-test@example.test",
+    status: "active",
+    profile: key === "app" ? sessions.app.profile : null,
+    platformRoles: [],
+    platformPermissions: [],
+    organizations: [],
+    availableWorkspaces: [],
+    defaultWorkspace: null,
+  };
 }
 async function readBody(request) { let body = ""; for await (const chunk of request) body += chunk; return body ? JSON.parse(body) : {}; }
 function authorized(request, session) { return request.headers.authorization === "Bearer " + session.access; }
