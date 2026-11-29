@@ -21,7 +21,7 @@ function getOrigins(request: Request): {
   publicOrigin: string;
   backendOrigin: URL;
 } {
-  const requestOrigin = new URL(request.url).origin;
+  const requestUrl = new URL(request.url);
   const configuredPublicOrigin = process.env.ASSET_PASS_PUBLIC_ORIGIN?.trim();
   const configuredBackendOrigin = process.env.ASSET_PASS_BACKEND_ORIGIN?.trim();
 
@@ -29,9 +29,12 @@ function getOrigins(request: Request): {
     throw new Error("The AssetPass API proxy is not configured.");
   }
 
-  const publicOrigin = configuredPublicOrigin
-    ? new URL(configuredPublicOrigin).origin
-    : requestOrigin;
+  const publicUrl = new URL(configuredPublicOrigin || requestUrl.origin);
+  const publicOrigin = publicUrl.origin;
+  const requestHost = request.headers.get("host");
+  const requestOrigin = requestHost
+    ? new URL(`${publicUrl.protocol}//${requestHost}`).origin
+    : requestUrl.origin;
   const backendOrigin = new URL(configuredBackendOrigin || "http://localhost:3001");
 
   if (
