@@ -9,17 +9,11 @@ page.on("pageerror", (error) => process.stderr.write("BROWSER PAGE ERROR: " + er
 page.on("console", (message) => { if (message.type() === "error") process.stderr.write("BROWSER CONSOLE ERROR: " + message.text() + "\\n"); });
 
 try {
-  await page.goto(origin + "/session-probe.html", { waitUntil: "load" });
-  const login = await page.evaluate(async () => {
-    const response = await fetch("/api/v1/auth/login", {
-      method: "POST",
-      credentials: "include",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: "session-test@example.test", password: "test-only-password" }),
-    });
-    return { status: response.status, body: await response.json() };
-  });
-  assert.equal(login.status, 200, "test account login must succeed");
+  await page.goto(origin + "/login", { waitUntil: "domcontentloaded" });
+  await page.getByLabel("Email address").fill("session-test@example.test");
+  await page.getByLabel("Password").fill("test-only-password");
+  await page.getByRole("button", { name: "Sign in to AssetPass" }).click();
+  await page.waitForURL("**/account");
 
   await page.goto(origin + "/organization/app-org-1", { waitUntil: "domcontentloaded" });
   try {
