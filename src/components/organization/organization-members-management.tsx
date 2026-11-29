@@ -166,9 +166,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
     finally { setSaving(false); }
   }
 
-  const assignableRoles = roleCatalog.filter((role) =>
-    !["organization_owner", "organization_admin", "organization_member"].includes(role.key)
-  );
+  const assignableRoles = roleCatalog.filter((role) => role.isAssignable !== false);
 
   const canManage = Boolean(workspace?.permissions.includes("organization.members.manage"));
   const canAssignRoles = Boolean(workspace?.permissions.includes("organization.roles.manage"));
