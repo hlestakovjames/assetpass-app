@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { organizationApi, type OrganizationMember, type OrganizationWorkspace } from "@/features/organizations/organization-api";
+import { organizationApi, type OrganizationMember, type OrganizationRoleDefinition, type OrganizationWorkspace } from "@/features/organizations/organization-api";
 import { useAuth } from "@/features/authentication/auth-provider";
 
 const roleOptions = [
@@ -19,6 +19,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   const { user } = useAuth();
   const [workspace, setWorkspace] = useState<OrganizationWorkspace | null>(null);
   const [members, setMembers] = useState<OrganizationMember[]>([]);
+  const [roleCatalog, setRoleCatalog] = useState<OrganizationRoleDefinition[]>([]);
   const [email, setEmail] = useState("");
   const [roleKey, setRoleKey] = useState("asset_manager");
   const [loading, setLoading] = useState(true);
@@ -27,21 +28,24 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   const [notice, setNotice] = useState("");
 
   const reload = useCallback(async () => {
-    const [nextWorkspace, nextMembers] = await Promise.all([
+    const [nextWorkspace, nextMembers, nextRoles] = await Promise.all([
       organizationApi.workspace(organizationId),
       organizationApi.members(organizationId),
+      organizationApi.roles(organizationId),
     ]);
     setWorkspace(nextWorkspace);
     setMembers(nextMembers);
+    setRoleCatalog(nextRoles);
   }, [organizationId]);
 
   useEffect(() => {
     let active = true;
-    Promise.all([organizationApi.workspace(organizationId), organizationApi.members(organizationId)])
-      .then(([nextWorkspace, nextMembers]) => {
+    Promise.all([organizationApi.workspace(organizationId), organizationApi.members(organizationId), organizationApi.roles(organizationId)])
+      .then(([nextWorkspace, nextMembers, nextRoles]) => {
         if (active) {
           setWorkspace(nextWorkspace);
           setMembers(nextMembers);
+          setRoleCatalog(nextRoles);
         }
       })
       .catch((reason: unknown) => {
@@ -134,6 +138,39 @@ export function OrganizationMembersManagement({ organizationId }: { organization
                 </div>
               </section>
             </div>
+            {workspace.permissions.includes("organization.roles.read") && (
+              <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div>
+                  <h2 className="text-lg font-semibold">Organization roles & permissions</h2>
+                  <p className="mt-1 text-sm leading-6 text-slate-500">The system-defined role catalogue shows the permissions each operational role receives. Role assignment does not grant access outside the active organization, assigned duties or applicable workflow safeguards. Department Manager asset permissions remain withheld until department-level scope enforcement is available.</p>
+                </div>
+                <div className="mt-5 grid gap-3 md:grid-cols-2">
+                  {roleCatalog.map((role) => (
+                    <details key={role.id} className="rounded-xl border border-slate-200 p-4">
+                      <summary className="cursor-pointer list-none">
+                        <span className="flex items-start justify-between gap-3">
+                          <span>
+                            <span className="block text-sm font-semibold">{role.name}</span>
+                            <span className="mt-1 block text-xs text-slate-500">{role.description ?? "No additional description."}</span>
+                          </span>
+                          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{role.permissions.length} permissions</span>
+                        </span>
+                      </summary>
+                      <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+                        {role.permissions.map((permission) => (
+                          <div key={permission.key}>
+                            <p className="text-xs font-semibold text-slate-800">{permission.name}</p>
+                            <p className="mt-0.5 text-xs leading-5 text-slate-500">{permission.description}</p>
+                            <code className="mt-1 block text-[10px] text-slate-400">{permission.key}</code>
+                          </div>
+                        ))}
+                        {role.permissions.length === 0 && <p className="text-xs text-slate-500">No permissions are currently assigned.</p>}
+                      </div>
+                    </details>
+                  ))}
+                </div>
+              </section>
+            )}
           </>
         )}
       </div>
