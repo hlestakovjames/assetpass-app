@@ -58,7 +58,7 @@ export type PlatformSensitiveAccessGrant = {
   id: string;
   requesterUserId: string;
   approverUserId: string | null;
-  resourceType: "organization_evidence" | "platform_user_directory";
+  resourceType: "organization_evidence" | "platform_user_directory" | "platform_organization_directory";
   resourceId: string;
   organizationId: string | null;
   purpose: string;
