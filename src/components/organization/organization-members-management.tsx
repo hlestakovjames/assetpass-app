@@ -100,9 +100,11 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   async function changeStatus(member: OrganizationMember, status: "active" | "suspended" | "removed") {
     const label = status === "active" ? "reactivate" : status === "suspended" ? "suspend" : "remove";
     if (!window.confirm(`Are you sure you want to ${label} ${member.user?.fullName ?? "this member"}?`)) return;
+    const reason = window.prompt("Reason for this membership status change:")?.trim();
+    if (!reason || reason.length < 5) return;
     setSaving(true); setError(""); setNotice("");
     try {
-      await organizationApi.changeMemberStatus(organizationId, member.id, status);
+      await organizationApi.changeMemberStatus(organizationId, member.id, status, reason);
       await reload();
       setNotice(status === "active" ? "Membership reactivated." : status === "suspended" ? "Membership suspended." : "Membership removed.");
     } catch (reason) {
