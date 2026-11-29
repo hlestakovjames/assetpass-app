@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAuth } from "@/features/authentication/auth-provider";
 import Link from "next/link";
 import { organizationApi, type OrganizationContext } from "@/features/organizations/organization-api";
 import { MobileWorkspaceNavigation } from "@/components/shared/mobile-workspace-navigation";
 import { AssetPassBrand } from "@/components/shared/assetpass-brand";
 
 export function OrganizationWorkspaceHome() {
+  const { status } = useAuth();
   const [organizations, setOrganizations] = useState<OrganizationContext[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -14,11 +16,22 @@ export function OrganizationWorkspaceHome() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    if (status === "loading") return;
+    if (status !== "authenticated") {
+      setError("Sign in to view your organization memberships.");
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
     organizationApi.mine()
-      .then(setOrganizations)
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Unable to load organization memberships."))
-      .finally(() => setLoading(false));
-  }, []);
+      .then((items) => { if (active) setOrganizations(items); })
+      .catch((reason: unknown) => {
+        if (active) setError(reason instanceof Error ? reason.message : "Unable to load organization memberships.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [status]);
 
   const active = organizations.filter((item) => item.status === "active" && item.membership_status === "active");
   const pending = organizations.filter((item) => item.status === "pending_review" || item.membership_status === "pending");
