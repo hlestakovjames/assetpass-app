@@ -209,7 +209,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
           <div className="mt-4 space-y-3">
             {accessRequests.filter((item) => item.status === "pending").map((item) => (
               <article key={item.id} className="rounded-xl border border-slate-200 p-4">
-                <p className="text-sm font-semibold">Organization evidence · {item.organizationId}</p>
+                <p className="text-sm font-semibold">{item.resourceType === "organization_evidence" ? "Organization evidence · " + item.organizationId : "Platform user directory"}</p>
                 <p className="mt-2 text-xs text-slate-600">Purpose: {item.purpose.replaceAll("_", " ")} · Case: {item.caseReference} · Duration: {item.requestedDurationMinutes} minutes</p>
                 <p className="mt-1 text-xs leading-5 text-slate-600">{item.reason}</p>
                 {item.requesterUserId === user?.id
