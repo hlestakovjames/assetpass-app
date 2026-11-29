@@ -186,8 +186,9 @@ export function OrganizationMembersManagement({ organizationId }: { organization
                 <h2 className="text-lg font-semibold">Invite a member</h2>
                 <p className="mt-2 text-sm leading-6 text-slate-500">Invitations are currently limited to people who already have an active AssetPass account. The invited person must accept before membership becomes active.</p>
                 <label className="mt-5 block"><span className="text-xs font-semibold text-slate-600">Account email</span><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="person@example.com" disabled={!canManage || saving} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-teal-600 disabled:bg-slate-100" /></label>
-                <label className="mt-4 block"><span className="text-xs font-semibold text-slate-600">Organization role</span><select value={roleKey} onChange={(event) => setRoleKey(event.target.value)} disabled={!canManage || saving} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm disabled:bg-slate-100">{roleOptions.map((role) => <option key={role.key} value={role.key}>{role.label}</option>)}</select></label>
-                <button onClick={() => void invite()} disabled={!canManage || saving || !email.trim()} className="mt-5 w-full rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50">{saving ? "Please wait…" : "Create invitation"}</button>
+                <label className="mt-4 block"><span className="text-xs font-semibold text-slate-600">Reason for invitation</span><textarea value={inviteReason} onChange={(event) => setInviteReason(event.target.value)} rows={2} maxLength={1000} disabled={!canManage || saving} placeholder="Why is this person being invited?" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm disabled:bg-slate-100" /></label>
+                <label className="mt-4 block"><span className="text-xs font-semibold text-slate-600">Organization role</span><select value={roleKey} onChange={(event) => setRoleKey(event.target.value)} disabled={!canManage || saving} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm disabled:bg-slate-100">{assignableRoles.map((role) => <option key={role.key} value={role.key}>{role.name}</option>)}</select></label>
+                <button onClick={() => void invite()} disabled={!canManage || saving || !email.trim() || inviteReason.trim().length < 5} className="mt-5 w-full rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50">{saving ? "Please wait…" : "Create invitation"}</button>
                 <p className="mt-3 text-xs leading-5 text-slate-400">Email delivery is not connected yet. The invitation is recorded in AssetPass and appears as pending for the invited user.</p>
               </section>
               <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -200,7 +201,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
                         {member.roles.map((role) => <span key={role.key} className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-800">{role.name}</span>)}
                         {member.roles.length === 0 && <span className="text-xs text-slate-500">No operational role assigned</span>}
                       </div>
-                      {canManageRoles && member.status === "active" && member.user?.id !== user?.id && <select aria-label={`Role for ${member.user?.fullName ?? "member"}`} disabled={saving} value={member.roles[0]?.key ?? ""} onChange={(event) => void changeRole(member, event.target.value)} className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"><option value="">Assign operational role</option>{member.roles.filter((assignedRole) => !roleOptions.some((option) => option.key === assignedRole.key)).map((assignedRole) => <option key={assignedRole.key} value={assignedRole.key} disabled>Legacy: {assignedRole.name} (not assignable)</option>)}{roleOptions.map((role) => <option key={role.key} value={role.key}>{role.label}</option>)}</select>}
+                      {canManageRoles && member.status === "active" && member.user?.id !== user?.id && <select aria-label={`Role for ${member.user?.fullName ?? "member"}`} disabled={saving} value={member.roles[0]?.key ?? ""} onChange={(event) => void changeRole(member, event.target.value)} className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs"><option value="">Assign operational role</option>{member.roles.filter((assignedRole) => !roleOptions.some((option) => option.key === assignedRole.key)).map((assignedRole) => <option key={assignedRole.key} value={assignedRole.key} disabled>Legacy: {assignedRole.name} (not assignable)</option>)}{assignableRoles.map((role) => <option key={role.key} value={role.key}>{role.name}</option>)}</select>}
                     </div>
                     {member.status === "pending" && member.user?.id === user?.id && <div className="mt-3 flex justify-end"><button disabled={saving} onClick={async () => { setSaving(true); setError(""); setNotice(""); try { await organizationApi.acceptInvitation(organizationId, member.id); await reload(); setNotice("You have joined this organization."); } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to accept this invitation."); } finally { setSaving(false); } }} className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50">Accept invitation</button></div>}
                     {canManage && member.status === "active" && member.governancePosition !== "founding_owner" && <div className="mt-3 flex justify-end"><button disabled={saving} onClick={() => void changeStatus(member, "suspended")} className="rounded-lg border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-50 disabled:opacity-50">Suspend member</button><button disabled={saving} onClick={() => void changeStatus(member, "removed")} className="ml-2 rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50">Remove</button></div>}
@@ -214,8 +215,18 @@ export function OrganizationMembersManagement({ organizationId }: { organization
               <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div>
                   <h2 className="text-lg font-semibold">Organization roles & permissions</h2>
-                  <p className="mt-1 text-sm leading-6 text-slate-500">The system-defined role catalogue shows the permissions each operational role receives. Role assignment does not grant access outside the active organization, assigned duties or applicable workflow safeguards. Department Manager asset permissions remain withheld until department-level scope enforcement is available.</p>
+                  <p className="mt-1 text-sm leading-6 text-slate-500">System roles are centrally controlled. Asset Managers can create organization-specific custom roles and configure their organization-scoped permissions. Governance, membership administration, department administration and Marketplace representation controls cannot be delegated through custom roles. Separation-of-duties combinations are rejected by the backend.</p>
                 </div>
+                {canManageRoles && <div className="mt-5 rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+                  <h3 className="text-sm font-semibold text-teal-950">Create organization-specific role</h3>
+                  <p className="mt-1 text-xs leading-5 text-teal-900">Custom roles are limited to this organization. They cannot alter centrally defined system-role permission mappings.</p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                    <label className="text-xs font-semibold text-slate-600">Role key<input value={customRoleKey} onChange={(event) => setCustomRoleKey(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"))} maxLength={80} placeholder="store_operator" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /></label>
+                    <label className="text-xs font-semibold text-slate-600">Display name<input value={customRoleName} onChange={(event) => setCustomRoleName(event.target.value)} maxLength={120} placeholder="Store Operator" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /></label>
+                    <label className="text-xs font-semibold text-slate-600">Description<input value={customRoleDescription} onChange={(event) => setCustomRoleDescription(event.target.value)} maxLength={1000} placeholder="Optional responsibilities" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /></label>
+                  </div>
+                  <button disabled={saving || customRoleKey.trim().length < 2 || customRoleName.trim().length < 2} onClick={() => void createCustomRole()} className="mt-3 rounded-lg bg-teal-800 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">Create custom role</button>
+                </div>}
                 <div className="mt-5 grid gap-3 md:grid-cols-2">
                   <article className="rounded-xl border border-violet-200 bg-violet-50/40 p-4 md:col-span-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -247,10 +258,30 @@ export function OrganizationMembersManagement({ organizationId }: { organization
                           </div>
                         ))}
                         {role.permissions.length === 0 && <p className="text-xs text-slate-500">No permissions are currently assigned.</p>}
+                        {!role.isSystem && canManageRoles && <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                          <button onClick={() => beginEditRole(role)} className="rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-800">Edit permissions</button>
+                          <button onClick={() => void deactivateCustomRole(role)} disabled={saving} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50">Deactivate custom role</button>
+                        </div>}
                       </div>
                     </details>
                   ))}
                 </div>
+                {editingRoleId && canManageRoles && <section className="mt-5 rounded-xl border border-teal-200 bg-teal-50/30 p-4 md:col-span-2">
+                  <h3 className="text-sm font-semibold text-teal-950">Configure custom role permissions</h3>
+                  <p className="mt-1 text-xs leading-5 text-teal-900">Select only the permissions needed for this role. Reserved governance and administration permissions are intentionally unavailable.</p>
+                  <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                    {permissionCatalog.map((permission) => {
+                      const reserved = ["organization.roles.manage", "organization.governance.manage", "organization.members.manage", "organization.departments.manage", "organization.departments.assign", "organization.marketplace.participation.manage", "organization.marketplace.representatives.manage"].includes(permission.key);
+                      const checked = editingPermissionKeys.includes(permission.key);
+                      return <label key={permission.key} className={"flex gap-2 rounded-lg border p-3 " + (reserved ? "border-slate-100 bg-slate-100/70 opacity-60" : "border-slate-200 bg-white")}>
+                        <input type="checkbox" checked={checked} disabled={reserved} onChange={(event) => setEditingPermissionKeys((current) => event.target.checked ? [...current, permission.key] : current.filter((key) => key !== permission.key))} className="mt-0.5 h-4 w-4 accent-teal-700" />
+                        <span className="min-w-0"><span className="block text-xs font-semibold text-slate-800">{permission.name}</span><span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{permission.description}</span><code className="mt-1 block break-all text-[10px] text-slate-400">{permission.key}</code></span>
+                      </label>;
+                    })}
+                  </div>
+                  <label className="mt-4 block text-xs font-semibold text-slate-600">Reason for permission change<textarea value={permissionChangeReason} onChange={(event) => setPermissionChangeReason(event.target.value)} rows={2} maxLength={1000} placeholder="Explain why this role needs the selected permissions." className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /></label>
+                  <div className="mt-3 flex flex-wrap gap-2"><button disabled={saving || permissionChangeReason.trim().length < 5} onClick={() => void saveCustomRolePermissions()} className="rounded-lg bg-teal-800 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">Save permission set</button><button onClick={() => { setEditingRoleId(null); setEditingPermissionKeys([]); setPermissionChangeReason(""); }} className="rounded-lg border border-slate-300 px-4 py-2.5 text-xs font-semibold text-slate-700">Cancel</button></div>
+                </section>}
               </section>
             )}
           </>
