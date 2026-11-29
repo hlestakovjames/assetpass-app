@@ -7,7 +7,9 @@ const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();
 
 async function login(page, origin) {
-  await page.goto(`${origin}${origin === appOrigin ? "/login" : "/"}`, { waitUntil: "domcontentloaded" });
+  // Use a static same-origin document so AuthProvider does not race the
+  // explicit session operations with its automatic restoreSession() call.
+  await page.goto(`${origin}/session-probe.html`, { waitUntil: "load" });
   const response = await page.evaluate(async () => {
     const result = await fetch("/api/v1/auth/login", {
       method: "POST",
