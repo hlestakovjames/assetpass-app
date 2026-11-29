@@ -28,11 +28,13 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   const [notice, setNotice] = useState("");
 
   const reload = useCallback(async () => {
-    const [nextWorkspace, nextMembers, nextRoles] = await Promise.all([
+    const [nextWorkspace, nextMembers] = await Promise.all([
       organizationApi.workspace(organizationId),
       organizationApi.members(organizationId),
-      organizationApi.roles(organizationId),
     ]);
+    const nextRoles = nextWorkspace.permissions.includes("organization.roles.read")
+      ? await organizationApi.roles(organizationId)
+      : [];
     setWorkspace(nextWorkspace);
     setMembers(nextMembers);
     setRoleCatalog(nextRoles);
@@ -40,8 +42,11 @@ export function OrganizationMembersManagement({ organizationId }: { organization
 
   useEffect(() => {
     let active = true;
-    Promise.all([organizationApi.workspace(organizationId), organizationApi.members(organizationId), organizationApi.roles(organizationId)])
-      .then(([nextWorkspace, nextMembers, nextRoles]) => {
+    Promise.all([organizationApi.workspace(organizationId), organizationApi.members(organizationId)])
+      .then(async ([nextWorkspace, nextMembers]) => {
+        const nextRoles = nextWorkspace.permissions.includes("organization.roles.read")
+          ? await organizationApi.roles(organizationId)
+          : [];
         if (active) {
           setWorkspace(nextWorkspace);
           setMembers(nextMembers);
