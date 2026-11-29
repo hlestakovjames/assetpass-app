@@ -75,6 +75,13 @@ export type PlatformSensitiveAccessGrant = {
   revocationReason: string | null;
 };
 
+export type PlatformRoleCandidate = {
+  id: string;
+  fullName: string;
+  status: "active" | "inactive" | "suspended";
+  approvalStatus: UserApprovalStatus;
+};
+
 export type PlatformRoleDefinition = {
   role: string;
   level: number;
@@ -86,7 +93,7 @@ export type PlatformRoleAssignment = {
   role: string;
   assignedAt: string;
   reason: string | null;
-  user: Pick<PlatformUser, "id" | "fullName" | "email" | "status"> | null;
+  user: Pick<PlatformRoleCandidate, "id" | "fullName" | "status"> | null;
   permissionKeys: string[];
 };
 
@@ -171,6 +178,7 @@ export const platformApi = {
       body: JSON.stringify({ permissionKeys }),
     }),
   roleCatalog: () => request<PlatformRoleDefinition[]>("/platform/roles"),
+  roleCandidates: () => request<PlatformRoleCandidate[]>("/platform/role-candidates"),
   roleAssignments: () => request<PlatformRoleAssignment[]>("/platform/role-assignments"),
   assignRole: (userId: string, role: string, reason: string) =>
     request<{ id: string; userId: string; role: string }>("/platform/role-assignments", {
