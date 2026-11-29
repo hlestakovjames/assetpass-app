@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DataPanel, ErrorNotice, PlatformAdminFrame } from "./platform-admin-frame";
 import {
@@ -164,7 +165,17 @@ export function RolesPermissionsManagement() {
       title="Roles & permissions"
       description="Manage the complete platform role hierarchy and explicitly delegated platform permissions. Global Administrator authority is protected by the governance process; organisation roles never grant platform access."
     >
-      {error && <div className="mb-5"><ErrorNotice message={error} /></div>}
+      {error && (
+        <div className="mb-5">
+          <ErrorNotice message={error} />
+          {/grant|sensitive access/i.test(error) && (
+            <p className="mt-2 text-sm text-slate-600">
+              Platform user identities require a separate approved access grant.{" "}
+              <Link href="/platform/users" className="font-semibold text-teal-700 underline">Open Global User Management to request access</Link>.
+            </p>
+          )}
+        </div>
+      )}
       {notice && <div role="status" className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
 
       <div className="grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
