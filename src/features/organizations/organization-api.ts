@@ -32,6 +32,14 @@ export type OrganizationWorkspace = {
   permissions: string[];
 };
 
+export type OrganizationPermission = {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  scope: "organization";
+};
+
 export type OrganizationMember = {
   id: string;
   status: OrganizationMembershipStatus;
