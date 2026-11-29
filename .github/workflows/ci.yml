@@ -158,6 +158,14 @@ jobs:
             exit 1
           }
 
+      - name: Verify organization profile location browser workflow
+        run: |
+          node tests/session-proxy/organization-profile.mjs || {
+            cat /tmp/assetpass-auth-mock.log || true
+            cat /tmp/assetpass-app.log || true
+            exit 1
+          }
+
       - name: Verify Founding Owner succession invitation workflow
         run: |
           node tests/session-proxy/founding-owner-succession.mjs || {
