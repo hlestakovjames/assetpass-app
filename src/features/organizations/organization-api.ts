@@ -51,6 +51,43 @@ export type OrganizationRoleDefinition = {
   permissions: Array<{ key: string; name: string; description: string }>;
 };
 
+
+export type OrganizationDepartment = {
+  id: string;
+  organizationId: string;
+  parentDepartmentId: string | null;
+  code: string;
+  name: string;
+  description: string | null;
+  status: "active" | "inactive";
+};
+
+export type OrganizationDepartmentMember = {
+  membershipId: string;
+  user: { id: string; fullName: string; email: string } | null;
+  assignedAt: string | null;
+};
+
+export type OrganizationGovernanceSuccession = {
+  id: string;
+  organizationId: string;
+  successionType: "routine" | "recovery" | "dispute" | "compromised_account";
+  status: "pending_approval" | "pending_acceptance" | "completed" | "rejected" | "cancelled" | "pending_formal_governance";
+  initiatedByUserId: string;
+  outgoingOwnerUserId: string;
+  proposedSuccessorUserId: string;
+  approvedByUserId: string | null;
+  reason: string;
+  initiatedAt: string;
+  approvedAt: string | null;
+  acceptedAt: string | null;
+  completedAt: string | null;
+  rejectedAt: string | null;
+  rejectionReason: string | null;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+};
+
 export type MarketplaceAuthorityBasis =
   | "organization_owner_approval"
   | "organization_admin_approval"
@@ -109,6 +146,46 @@ export const organizationApi = {
   changeMemberRole: (organizationId: string, membershipId: string, roleKey: string) =>
     request<{ membershipId: string; role: { key: string; name: string } }>(`/organizations/${organizationId}/members/${membershipId}/role`, {
       method: "PUT", body: JSON.stringify({ roleKey }),
+    }),
+  departments: (organizationId: string) =>
+    request<OrganizationDepartment[]>(`/organizations/${organizationId}/departments`),
+  createDepartment: (organizationId: string, input: { code: string; name: string; description?: string; parentDepartmentId?: string }) =>
+    request<OrganizationDepartment>(`/organizations/${organizationId}/departments`, {
+      method: "POST", body: JSON.stringify(input),
+    }),
+  departmentMembers: (organizationId: string, departmentId: string) =>
+    request<OrganizationDepartmentMember[]>(`/organizations/${organizationId}/departments/${departmentId}/members`),
+  assignMemberToDepartment: (organizationId: string, departmentId: string, membershipId: string, reason: string) =>
+    request<{ id: string }>(`/organizations/${organizationId}/departments/${departmentId}/members/${membershipId}`, {
+      method: "POST", body: JSON.stringify({ reason }),
+    }),
+  revokeMemberFromDepartment: (organizationId: string, departmentId: string, membershipId: string, reason: string) =>
+    request<{ id: string; revoked: boolean }>(`/organizations/${organizationId}/departments/${departmentId}/members/${membershipId}`, {
+      method: "DELETE", body: JSON.stringify({ reason }),
+    }),
+  foundingOwnerSuccession: (organizationId: string) =>
+    request<{ currentAppointment: { id: string; userId: string } | null; history: OrganizationGovernanceSuccession[] }>(
+      `/organizations/${organizationId}/governance/succession`,
+    ),
+  initiateFoundingOwnerSuccession: (organizationId: string, successorUserId: string, reason: string) =>
+    request<OrganizationGovernanceSuccession>(`/organizations/${organizationId}/governance/succession`, {
+      method: "POST", body: JSON.stringify({ successorUserId, reason }),
+    }),
+  approveFoundingOwnerSuccession: (organizationId: string, successionId: string, reason: string) =>
+    request<OrganizationGovernanceSuccession>(`/organizations/${organizationId}/governance/succession/${successionId}/approve`, {
+      method: "POST", body: JSON.stringify({ reason }),
+    }),
+  rejectFoundingOwnerSuccession: (organizationId: string, successionId: string, reason: string) =>
+    request<OrganizationGovernanceSuccession>(`/organizations/${organizationId}/governance/succession/${successionId}/reject`, {
+      method: "POST", body: JSON.stringify({ reason }),
+    }),
+  acceptFoundingOwnerSuccession: (organizationId: string, successionId: string) =>
+    request<{ successionId: string; status: string; foundingOwnerUserId: string; appointmentId: string }>(
+      `/organizations/${organizationId}/governance/succession/${successionId}/accept`, { method: "POST" },
+    ),
+  cancelFoundingOwnerSuccession: (organizationId: string, successionId: string, reason: string) =>
+    request<OrganizationGovernanceSuccession>(`/organizations/${organizationId}/governance/succession/${successionId}/cancel`, {
+      method: "POST", body: JSON.stringify({ reason }),
     }),
   marketplaceParticipation: (organizationId: string) =>
     request<OrganizationMarketplaceParticipation>(`/organizations/${organizationId}/marketplace/participation`),
