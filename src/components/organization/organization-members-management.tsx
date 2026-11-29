@@ -6,7 +6,7 @@ import { organizationApi, type OrganizationMember, type OrganizationPermission, 
 import { useAuth } from "@/features/authentication/auth-provider";
 
 export function OrganizationMembersManagement({ organizationId }: { organizationId: string }) {
-  const { user } = useAuth();
+  const { user, status } = useAuth();
   const [workspace, setWorkspace] = useState<OrganizationWorkspace | null>(null);
   const [members, setMembers] = useState<OrganizationMember[]>([]);
   const [roleCatalog, setRoleCatalog] = useState<OrganizationRoleDefinition[]>([]);
@@ -46,6 +46,13 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   }, [organizationId]);
 
   useEffect(() => {
+    if (status === "loading") return;
+    if (status !== "authenticated") {
+      setError("Sign in to view organization members and access rules.");
+      setLoading(false);
+      return;
+    }
+
     let active = true;
     Promise.all([organizationApi.workspace(organizationId), organizationApi.members(organizationId)])
       .then(async ([nextWorkspace, nextMembers]) => {
@@ -69,7 +76,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [organizationId]);
+  }, [organizationId, status]);
 
   async function viewMembershipHistory(member: OrganizationMember) {
     if (membershipHistories[member.id]) {
