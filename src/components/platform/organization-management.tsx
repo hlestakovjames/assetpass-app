@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DataPanel, ErrorNotice, PlatformAdminFrame, StatusPill } from "./platform-admin-frame";
-import { platformApi, type OrganizationStatus, type PlatformOrganization, type PlatformOrganizationEvidenceBundle } from "@/features/platform/platform-api";
+import { platformApi, type OrganizationStatus, type PlatformOrganization, type PlatformOrganizationEvidenceBundle, type PlatformSensitiveAccessGrant } from "@/features/platform/platform-api";
+import { useAuth } from "@/features/authentication/auth-provider";
 
 export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: boolean }) {
+  const { user } = useAuth();
   const [organizations, setOrganizations] = useState<PlatformOrganization[]>([]);
   const [statusFilter, setStatusFilter] = useState<"all" | OrganizationStatus>(pendingOnly ? "pending_review" : "all");
   const [query, setQuery] = useState("");
@@ -17,6 +19,12 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
   const [evidenceError, setEvidenceError] = useState("");
   const [evidenceBusyId, setEvidenceBusyId] = useState("");
   const [downloadUrls, setDownloadUrls] = useState<Record<string, string>>({});
+  const [accessRequests, setAccessRequests] = useState<PlatformSensitiveAccessGrant[]>([]);
+  const [accessRequest, setAccessRequest] = useState<PlatformSensitiveAccessGrant | null>(null);
+  const [accessPurpose, setAccessPurpose] = useState("legal_compliance");
+  const [caseReference, setCaseReference] = useState("");
+  const [accessReason, setAccessReason] = useState("");
+  const [accessDuration, setAccessDuration] = useState(15);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -36,6 +44,14 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
       .then((records) => { if (active) setOrganizations(records); })
       .catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : "Unable to load organizations."); })
       .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    platformApi.sensitiveAccessRequests()
+      .then((requests) => { if (active) setAccessRequests(requests); })
+      .catch(() => { /* Users without the sensitive-access audit permission do not see this queue. */ });
     return () => { active = false; };
   }, []);
 
@@ -71,14 +87,67 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
     setEvidenceBundle(null);
     setDownloadUrls({});
     setEvidenceError("");
-    setEvidenceLoading(true);
+    setEvidenceLoading(false);
+    setAccessRequest(null);
+    setCaseReference("");
+    setAccessReason("");
+    setAccessPurpose("legal_compliance");
+    setAccessDuration(15);
     setError("");
     try {
-      setEvidenceBundle(await platformApi.organizationEvidence(organization.id));
+      const requests = await platformApi.mySensitiveAccessRequests();
+      setAccessRequest(requests.find((item) => item.organizationId === organization.id) ?? null);
     } catch (e) {
-      setEvidenceError(e instanceof Error ? e.message : "Unable to load organisation evidence.");
-    } finally {
-      setEvidenceLoading(false);
+      setEvidenceError(e instanceof Error ? e.message : "Unable to check sensitive-access request status.");
+    }
+  }
+
+  async function requestEvidenceAccess() {
+    if (!evidenceOrganization || caseReference.trim().length < 3 || accessReason.trim().length < 5) {
+      setEvidenceError("Enter a case reference and a reason of at least five characters.");
+      return;
+    }
+    setEvidenceLoading(true); setEvidenceError("");
+    try {
+      const created = await platformApi.requestSensitiveAccess({
+        resourceType: "organization_evidence", resourceId: evidenceOrganization.id,
+        organizationId: evidenceOrganization.id, purpose: accessPurpose,
+        caseReference: caseReference.trim(), reason: accessReason.trim(), durationMinutes: accessDuration,
+      });
+      setAccessRequest(created);
+    } catch (e) {
+      setEvidenceError(e instanceof Error ? e.message : "Unable to request sensitive evidence access.");
+    } finally { setEvidenceLoading(false); }
+  }
+
+  async function refreshEvidenceAccess() {
+    if (!evidenceOrganization) return;
+    setEvidenceLoading(true); setEvidenceError("");
+    try {
+      const requests = await platformApi.mySensitiveAccessRequests();
+      setAccessRequest(requests.find((item) => item.organizationId === evidenceOrganization.id) ?? null);
+    } catch (e) {
+      setEvidenceError(e instanceof Error ? e.message : "Unable to refresh sensitive-access status.");
+    } finally { setEvidenceLoading(false); }
+  }
+
+  async function loadEvidence() {
+    if (!evidenceOrganization) return;
+    setEvidenceLoading(true); setEvidenceError("");
+    try { setEvidenceBundle(await platformApi.organizationEvidence(evidenceOrganization.id)); }
+    catch (e) { setEvidenceError(e instanceof Error ? e.message : "Unable to load organisation evidence."); }
+    finally { setEvidenceLoading(false); }
+  }
+
+  async function decideSensitiveAccess(grant: PlatformSensitiveAccessGrant, decision: "approve" | "deny") {
+    const why = window.prompt("Reason for this independent sensitive-access decision:")?.trim();
+    if (!why || why.length < 5) return;
+    try {
+      if (decision === "approve") await platformApi.approveSensitiveAccess(grant.id, why);
+      else await platformApi.denySensitiveAccess(grant.id, why);
+      setAccessRequests(await platformApi.sensitiveAccessRequests());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to decide the sensitive-access request.");
     }
   }
 
