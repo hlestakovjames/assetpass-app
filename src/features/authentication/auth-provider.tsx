@@ -122,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={value}>
       {children}
-      <GlobalAdministratorSuccessionNotice />
+      <GlobalAdministratorSuccessionNotice key={user?.id ?? status} />
     </AuthContext.Provider>
   );
 }
