@@ -34,6 +34,8 @@ function userIdentity(key) {
 }
 async function readBody(request) { let body = ""; for await (const chunk of request) body += chunk; return body ? JSON.parse(body) : {}; }
 function authorized(request, session) { return request.headers.authorization === "Bearer " + session.access; }
+let organizationInvitationStatus = "pending";
+
 const server = http.createServer(async (request, response) => {
   const origin = request.headers.origin;
   const key = origin?.startsWith("http://app.localhost:3000")
@@ -93,6 +95,33 @@ const server = http.createServer(async (request, response) => {
       "set-cookie": cookieHeaders(session, "", true),
     });
     return response.end();
+  }
+
+  if (url.pathname === "/api/v1/organizations/mine" && request.method === "GET") {
+    if (key !== "app" || !authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    return sendJson(response, 200, [{
+      membership_id: "app-org-membership-1",
+      membership_status: organizationInvitationStatus,
+      membership_created_at: "2026-11-28T10:00:00.000Z",
+      id: "app-org-1",
+      display_name: "App Test Organization",
+      category: "company",
+      status: "active",
+    }]);
+  }
+
+  if (url.pathname === "/api/v1/organizations/app-org-1/members/app-org-membership-1/accept" && request.method === "POST") {
+    if (key !== "app" || !authorized(request, session)
+      || request.headers["x-csrf-token"] !== session.csrf) {
+      return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    }
+    if (organizationInvitationStatus !== "pending") return sendJson(response, 409, { message: "Invitation is no longer pending." });
+    organizationInvitationStatus = "active";
+    return sendJson(response, 200, {
+      membershipId: "app-org-membership-1",
+      organizationId: "app-org-1",
+      status: "active",
+    });
   }
 
   return sendJson(response, 404, { message: "Unknown test endpoint." });
