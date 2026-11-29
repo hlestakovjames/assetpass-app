@@ -19,17 +19,23 @@ export function OrganizationDepartmentsManagement({ organizationId, permissions 
   const canAssign = permissions.includes("organization.departments.assign");
 
   const reload = useCallback(async () => {
-    const [nextDepartments, nextMembers] = await Promise.all([organizationApi.departments(organizationId), organizationApi.members(organizationId)]);
+    const [nextDepartments, nextMembers] = await Promise.all([
+      organizationApi.departments(organizationId),
+      canAssign ? organizationApi.members(organizationId) : Promise.resolve([]),
+    ]);
     const rows = await Promise.all(nextDepartments.map(async (department) => {
       try { return [department.id, await organizationApi.departmentMembers(organizationId, department.id)] as const; }
       catch { return [department.id, []] as const; }
     }));
     setDepartments(nextDepartments); setMembers(nextMembers); setDepartmentMembers(Object.fromEntries(rows));
-  }, [organizationId]);
+  }, [organizationId, canAssign]);
 
   useEffect(() => {
     let active = true;
-    Promise.all([organizationApi.departments(organizationId), organizationApi.members(organizationId)])
+    Promise.all([
+      organizationApi.departments(organizationId),
+      canAssign ? organizationApi.members(organizationId) : Promise.resolve([]),
+    ])
       .then(async ([nextDepartments, nextMembers]) => {
         const rows = await Promise.all(nextDepartments.map(async (department) => {
           try { return [department.id, await organizationApi.departmentMembers(organizationId, department.id)] as const; }
@@ -40,7 +46,7 @@ export function OrganizationDepartmentsManagement({ organizationId, permissions 
       .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load departments."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [organizationId]);
+  }, [organizationId, canAssign]);
 
   async function createDepartment() {
     setSaving(true); setError(""); setNotice("");
