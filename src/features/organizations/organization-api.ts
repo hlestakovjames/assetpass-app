@@ -57,14 +57,15 @@ export type OrganizationMembershipHistory = {
   };
   events: Array<{
     id: string;
-    eventSequence: number;
+    eventSequence: string;
     eventType: string;
     previousStatus: OrganizationMembershipStatus | null;
     newStatus: OrganizationMembershipStatus | null;
     actorUserId: string | null;
     reason: string | null;
     metadata: Record<string, unknown> | null;
-    occurredAt: string;
+    effectiveAt: string;
+    recordedAt: string;
   }>;
   roleAssignments: Array<{
     id: string;
