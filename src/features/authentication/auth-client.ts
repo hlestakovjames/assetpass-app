@@ -194,6 +194,12 @@ export async function login(
   email: string,
   password: string,
 ): Promise<LoginResponse> {
+  // Do not let the initial cookie-session restore finish after this login
+  // and clear the freshly authenticated in-memory access token.
+  if (restoreInFlight) {
+    await restoreInFlight.catch(() => null);
+  }
+
   const response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: "POST",
     credentials: "include",
