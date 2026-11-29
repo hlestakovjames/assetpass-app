@@ -5,6 +5,8 @@ import { DataPanel, ErrorNotice, PlatformAdminFrame, StatusPill } from "./platfo
 import { platformApi, type OrganizationStatus, type PlatformOrganization, type PlatformOrganizationEvidenceBundle, type PlatformSensitiveAccessGrant } from "@/features/platform/platform-api";
 import { useAuth } from "@/features/authentication/auth-provider";
 
+const ORGANIZATION_DIRECTORY_RESOURCE_ID = "00000000-0000-4000-8000-000000000002";
+
 export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: boolean }) {
   const { user } = useAuth();
   const [organizations, setOrganizations] = useState<PlatformOrganization[]>([]);
@@ -25,13 +27,22 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
   const [caseReference, setCaseReference] = useState("");
   const [accessReason, setAccessReason] = useState("");
   const [accessDuration, setAccessDuration] = useState(15);
+  const [directoryAuthorized, setDirectoryAuthorized] = useState(false);
+  const [directoryAccessRequest, setDirectoryAccessRequest] = useState<PlatformSensitiveAccessGrant | null>(null);
+  const [directoryPurpose, setDirectoryPurpose] = useState("legal_compliance");
+  const [directoryCaseReference, setDirectoryCaseReference] = useState("");
+  const [directoryReason, setDirectoryReason] = useState("");
+  const [directoryDuration, setDirectoryDuration] = useState(15);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
       setOrganizations(await platformApi.organizations());
+      setDirectoryAuthorized(true);
     } catch (e) {
+      setDirectoryAuthorized(false);
+      setOrganizations([]);
       setError(e instanceof Error ? e.message : "Unable to load organizations.");
     } finally {
       setLoading(false);
@@ -40,9 +51,16 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
 
   useEffect(() => {
     let active = true;
-    platformApi.organizations()
-      .then((records) => { if (active) setOrganizations(records); })
-      .catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : "Unable to load organizations."); })
+    platformApi.mySensitiveAccessRequests().catch(() => [] as PlatformSensitiveAccessGrant[])
+      .then(async (mine) => {
+        const current = mine.find((item) => item.resourceType === "platform_organization_directory" && item.resourceId === ORGANIZATION_DIRECTORY_RESOURCE_ID) ?? null;
+        if (active) setDirectoryAccessRequest(current);
+        if (current?.status === "approved") {
+          const records = await platformApi.organizations();
+          if (active) { setOrganizations(records); setDirectoryAuthorized(true); }
+        }
+      })
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "An approved organization-directory grant is required."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -54,6 +72,20 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
       .catch(() => { /* Users without the sensitive-access audit permission do not see this queue. */ });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!directoryAuthorized || !directoryAccessRequest?.expiresAt) return;
+    const remaining = Date.parse(directoryAccessRequest.expiresAt) - Date.now();
+    const timeout = window.setTimeout(() => {
+      setOrganizations([]);
+      setDirectoryAuthorized(false);
+      setEvidenceOrganization(null);
+      setEvidenceBundle(null);
+      setDownloadUrls({});
+      setError("Your approved organization-directory access has expired. Request a new grant to continue.");
+    }, Math.max(remaining, 0));
+    return () => window.clearTimeout(timeout);
+  }, [directoryAuthorized, directoryAccessRequest?.expiresAt]);
 
   useEffect(() => {
     if (!evidenceBundle || !accessRequest?.expiresAt) return;
@@ -72,6 +104,38 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
     const matchesQuery = !term || [organization.displayName, organization.legalName, organization.contactEmail, organization.registrationNumber, organization.category].some((value) => value?.toLowerCase().includes(term));
     return matchesStatus && matchesQuery;
   }), [organizations, query, statusFilter]);
+
+  async function requestOrganizationDirectoryAccess() {
+    if (directoryCaseReference.trim().length < 3 || directoryReason.trim().length < 5) {
+      setError("Enter a case reference and a reason of at least five characters.");
+      return;
+    }
+    setLoading(true); setError("");
+    try {
+      const created = await platformApi.requestSensitiveAccess({
+        resourceType: "platform_organization_directory",
+        resourceId: ORGANIZATION_DIRECTORY_RESOURCE_ID,
+        organizationId: null,
+        purpose: directoryPurpose,
+        caseReference: directoryCaseReference.trim(),
+        reason: directoryReason.trim(),
+        durationMinutes: directoryDuration,
+      });
+      setDirectoryAccessRequest(created);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to request organization-directory access."); }
+    finally { setLoading(false); }
+  }
+
+  async function refreshOrganizationDirectoryAccess() {
+    setLoading(true); setError("");
+    try {
+      const mine = await platformApi.mySensitiveAccessRequests();
+      const current = mine.find((item) => item.resourceType === "platform_organization_directory" && item.resourceId === ORGANIZATION_DIRECTORY_RESOURCE_ID) ?? null;
+      setDirectoryAccessRequest(current);
+      if (current?.status === "approved") await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to refresh organization-directory access."); }
+    finally { setLoading(false); }
+  }
 
   async function changeStatus(organization: PlatformOrganization, status: OrganizationStatus) {
     let note: string | undefined;
@@ -207,11 +271,11 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
         ? "Review organization registrations before enabling their organization workspace."
         : "View and manage organization records, approval state and lifecycle status."}
     >
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {directoryAuthorized && <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[["Total organizations", counts.total], ["Pending review", counts.pending], ["Active", counts.active], ["Suspended", counts.suspended]].map(([label, value]) => (
           <DataPanel key={label}><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p></DataPanel>
         ))}
-      </div>
+      </div>}
       {error && <div className="mb-5"><ErrorNotice message={error} /></div>}
       {accessRequests.some((item) => item.status === "pending") && (
         <DataPanel>
@@ -220,7 +284,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
           <div className="mt-4 space-y-3">
             {accessRequests.filter((item) => item.status === "pending").map((item) => (
               <article key={item.id} className="rounded-xl border border-slate-200 p-4">
-                <p className="text-sm font-semibold">{item.resourceType === "organization_evidence" ? "Organization evidence · " + item.organizationId : "Platform user directory"}</p>
+                <p className="text-sm font-semibold">{item.resourceType === "organization_evidence" ? "Organization evidence · " + item.organizationId : item.resourceType === "platform_organization_directory" ? "Platform organization directory" : "Platform user directory"}</p>
                 <p className="mt-2 text-xs text-slate-600">Purpose: {item.purpose.replaceAll("_", " ")} · Case: {item.caseReference} · Duration: {item.requestedDurationMinutes} minutes</p>
                 <p className="mt-1 text-xs leading-5 text-slate-600">{item.reason}</p>
                 {item.requesterUserId === user?.id
@@ -234,7 +298,25 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
           </div>
         </DataPanel>
       )}
-      <DataPanel>
+      {!directoryAuthorized && (
+        <DataPanel>
+          <h2 className="text-lg font-semibold">Purpose-bound organization directory access</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-600">The platform organization directory includes private contact and registration information. Access requires a case-referenced request, independent approval and a 5–30 minute expiry window. Global Administrator status alone does not bypass this control.</p>
+          {directoryAccessRequest && <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-700">Latest request: <strong>{directoryAccessRequest.status.replaceAll("_", " ")}</strong>{directoryAccessRequest.expiresAt ? " · Expires " + new Date(directoryAccessRequest.expiresAt).toLocaleTimeString() : ""}</p>}
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="text-xs font-semibold text-slate-600">Purpose<select value={directoryPurpose} onChange={(event) => setDirectoryPurpose(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal"><option value="legal_compliance">Legal compliance</option><option value="security_incident">Security incident</option><option value="fraud_investigation">Fraud investigation</option><option value="dispute_resolution">Dispute resolution</option><option value="user_support">User support</option><option value="data_subject_request">Data subject request</option></select></label>
+            <label className="text-xs font-semibold text-slate-600">Access duration<select value={directoryDuration} onChange={(event) => setDirectoryDuration(Number(event.target.value))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal"><option value={5}>5 minutes</option><option value={15}>15 minutes</option><option value={30}>30 minutes</option></select></label>
+            <label className="text-xs font-semibold text-slate-600 sm:col-span-2">Case / ticket reference<input value={directoryCaseReference} onChange={(event) => setDirectoryCaseReference(event.target.value)} maxLength={150} placeholder="e.g. REGISTRATION-2026-001" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /></label>
+            <label className="text-xs font-semibold text-slate-600 sm:col-span-2">Reason<textarea value={directoryReason} onChange={(event) => setDirectoryReason(event.target.value)} maxLength={2000} rows={3} placeholder="Explain why access to the organization directory is necessary." className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /></label>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button disabled={loading || directoryCaseReference.trim().length < 3 || directoryReason.trim().length < 5 || directoryAccessRequest?.status === "pending"} onClick={() => void requestOrganizationDirectoryAccess()} className="rounded-lg bg-violet-800 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">Request directory access</button>
+            <button disabled={loading || !directoryAccessRequest} onClick={() => void refreshOrganizationDirectoryAccess()} className="rounded-lg border border-slate-300 px-4 py-2.5 text-xs font-semibold text-slate-700 disabled:opacity-50">Refresh approval</button>
+            <button disabled={loading || directoryAccessRequest?.status !== "approved"} onClick={() => void load()} className="rounded-lg border border-teal-300 px-4 py-2.5 text-xs font-semibold text-teal-800 disabled:opacity-50">Load organization directory</button>
+          </div>
+        </DataPanel>
+      )}
+      {directoryAuthorized && <DataPanel>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-lg font-semibold">{pendingOnly ? "Applications awaiting review" : "Registered organizations"}</h2><p className="mt-1 text-sm text-slate-500">{filtered.length} record(s)</p></div>
           <button onClick={() => void load()} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">Refresh</button>
@@ -267,7 +349,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
             </table>
           </div>
         )}
-      </DataPanel>
+      </DataPanel>}
       {evidenceOrganization && (
         <div role="dialog" aria-modal="true" aria-labelledby="organization-evidence-title" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
           <section className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
