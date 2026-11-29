@@ -327,7 +327,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button disabled={evidenceLoading || caseReference.trim().length < 3 || accessReason.trim().length < 5 || accessRequest?.status === "pending"} onClick={() => void requestEvidenceAccess()} className="rounded-lg bg-violet-800 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">Request access</button>
                   <button disabled={evidenceLoading || !accessRequest} onClick={() => void refreshEvidenceAccess()} className="rounded-lg border border-slate-300 px-4 py-2.5 text-xs font-semibold text-slate-700 disabled:opacity-50">Refresh approval</button>
-                  <button disabled={evidenceLoading || accessRequest?.status !== "approved" || !accessRequest.expiresAt || new Date(accessRequest.expiresAt).getTime() <= Date.now()} onClick={() => void loadEvidence()} className="rounded-lg border border-teal-300 px-4 py-2.5 text-xs font-semibold text-teal-800 disabled:opacity-50">Load evidence</button>
+                  <button disabled={evidenceLoading || accessRequest?.status !== "approved" || !accessRequest.expiresAt} onClick={() => void loadEvidence()} className="rounded-lg border border-teal-300 px-4 py-2.5 text-xs font-semibold text-teal-800 disabled:opacity-50">Load evidence</button>
                 </div>
                 <p className="mt-4 text-xs leading-5 text-slate-500">A requester cannot approve their own request. Global Administrator requests require an independent non-Global-Administrator security approver with an explicit approval grant.</p>
               </div>
