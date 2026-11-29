@@ -36,16 +36,22 @@ function userIdentity(key) {
     email: "session-test@example.test",
     status: "active",
     profile: key === "app" ? sessions.app.profile : null,
-    platformRoles: [],
-    platformPermissions: [],
+    platformRoles: successionAccepted && key === "app" ? ["Global Administrator"] : [],
+    platformPermissions: successionAccepted && key === "app" ? ["platform.overview.view"] : [],
     organizations: [],
-    availableWorkspaces: [],
-    defaultWorkspace: null,
+    availableWorkspaces: successionAccepted && key === "app"
+      ? [{ type: "platform", label: "Platform administration", href: "/platform/overview" }]
+      : [],
+    defaultWorkspace: successionAccepted && key === "app"
+      ? { type: "platform", label: "Platform administration", href: "/platform/overview" }
+      : null,
   };
 }
 async function readBody(request) { let body = ""; for await (const chunk of request) body += chunk; return body ? JSON.parse(body) : {}; }
 function authorized(request, session) { return request.headers.authorization === "Bearer " + session.access; }
 let organizationInvitationStatus = "pending";
+let successionInvitationStatus = "approved";
+let successionAccepted = false;
 
 const server = http.createServer(async (request, response) => {
   const origin = request.headers.origin;
@@ -106,6 +112,40 @@ const server = http.createServer(async (request, response) => {
       "set-cookie": cookieHeaders(session, "", true),
     });
     return response.end();
+  }
+
+  if (url.pathname === "/api/v1/platform/governance/succession/invitations" && request.method === "GET") {
+    if (!authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    if (key !== "app" || successionInvitationStatus !== "approved" || successionAccepted) return sendJson(response, 200, []);
+    return sendJson(response, 200, [{
+      id: "platform-succession-test-1",
+      successionType: "routine",
+      status: "approved",
+      initiatedByUserId: "current-global-administrator",
+      outgoingOwnerUserId: "current-global-administrator",
+      proposedSuccessorUserId: "shared-session-test-user",
+      reason: "Planned governance transition with successor acceptance.",
+      initiatedAt: "2026-11-29T08:00:00.000Z",
+      approvedAt: "2026-11-29T08:01:00.000Z",
+      acceptedAt: null
+    }]);
+  }
+
+  if (url.pathname === "/api/v1/platform/governance/succession/platform-succession-test-1/accept" && request.method === "POST") {
+    if (key !== "app" || !authorized(request, session)
+      || request.headers["x-csrf-token"] !== session.csrf) {
+      return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    }
+    if (successionInvitationStatus !== "approved" || successionAccepted) {
+      return sendJson(response, 409, { message: "Succession invitation is no longer pending." });
+    }
+    successionAccepted = true;
+    successionInvitationStatus = "completed";
+    return sendJson(response, 200, {
+      successionId: "platform-succession-test-1",
+      status: "completed",
+      currentGlobalAdministratorUserId: "shared-session-test-user"
+    });
   }
 
   if (url.pathname === "/api/v1/organizations/mine" && request.method === "GET") {
