@@ -14,6 +14,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   const [customRoleKey, setCustomRoleKey] = useState("");
   const [customRoleName, setCustomRoleName] = useState("");
   const [customRoleDescription, setCustomRoleDescription] = useState("");
+  const [customRoleReason, setCustomRoleReason] = useState("");
   const [editingRoleId, setEditingRoleId] = useState<string | null>(null);
   const [editingPermissionKeys, setEditingPermissionKeys] = useState<string[]>([]);
   const [permissionChangeReason, setPermissionChangeReason] = useState("");
@@ -110,7 +111,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   }
 
   async function createCustomRole() {
-    if (customRoleKey.trim().length < 2 || customRoleName.trim().length < 2) {
+    if (customRoleKey.trim().length < 2 || customRoleName.trim().length < 2 || customRoleReason.trim().length < 5) {
       setError("Enter a valid custom role key and display name.");
       return;
     }
@@ -120,8 +121,9 @@ export function OrganizationMembersManagement({ organizationId }: { organization
         key: customRoleKey.trim().toLowerCase(),
         name: customRoleName.trim(),
         description: customRoleDescription.trim() || undefined,
+        reason: customRoleReason.trim(),
       });
-      setCustomRoleKey(""); setCustomRoleName(""); setCustomRoleDescription("");
+      setCustomRoleKey(""); setCustomRoleName(""); setCustomRoleDescription(""); setCustomRoleReason("");
       await reload();
       setNotice("Custom organization role created. Configure its permissions before assigning it.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to create custom role."); }
@@ -225,8 +227,9 @@ export function OrganizationMembersManagement({ organizationId }: { organization
                     <label className="text-xs font-semibold text-slate-600">Role key<input value={customRoleKey} onChange={(event) => setCustomRoleKey(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "_"))} maxLength={80} placeholder="store_operator" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /></label>
                     <label className="text-xs font-semibold text-slate-600">Display name<input value={customRoleName} onChange={(event) => setCustomRoleName(event.target.value)} maxLength={120} placeholder="Store Operator" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /></label>
                     <label className="text-xs font-semibold text-slate-600">Description<input value={customRoleDescription} onChange={(event) => setCustomRoleDescription(event.target.value)} maxLength={1000} placeholder="Optional responsibilities" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /></label>
+                    <label className="text-xs font-semibold text-slate-600 sm:col-span-3">Reason for creating this role<textarea value={customRoleReason} onChange={(event) => setCustomRoleReason(event.target.value)} maxLength={1000} rows={2} placeholder="Explain the operational need for this custom role." className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal" /></label>
                   </div>
-                  <button disabled={saving || customRoleKey.trim().length < 2 || customRoleName.trim().length < 2} onClick={() => void createCustomRole()} className="mt-3 rounded-lg bg-teal-800 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">Create custom role</button>
+                  <button disabled={saving || customRoleKey.trim().length < 2 || customRoleName.trim().length < 2 || customRoleReason.trim().length < 5} onClick={() => void createCustomRole()} className="mt-3 rounded-lg bg-teal-800 px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">Create custom role</button>
                 </div>}
                 <div className="mt-5 grid gap-3 md:grid-cols-2">
                   <article className="rounded-xl border border-violet-200 bg-violet-50/40 p-4 md:col-span-2">
