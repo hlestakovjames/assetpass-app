@@ -105,6 +105,17 @@ export function UserManagement() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to decide this access request."); }
   }
 
+  useEffect(() => {
+    if (!directoryAuthorized || !directoryAccessRequest?.expiresAt) return;
+    const remaining = Date.parse(directoryAccessRequest.expiresAt) - Date.now();
+    const timeout = window.setTimeout(() => {
+      setUsers([]);
+      setDirectoryAuthorized(false);
+      setError("Your approved user-directory access has expired. Request a new grant to continue.");
+    }, Math.max(remaining, 0));
+    return () => window.clearTimeout(timeout);
+  }, [directoryAuthorized, directoryAccessRequest?.expiresAt]);
+
   const filtered = useMemo(() => users.filter((user) =>
     [user.fullName, user.email, user.status, user.approvalStatus, ...user.platformRoles]
       .join(" ")
