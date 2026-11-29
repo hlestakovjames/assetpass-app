@@ -157,10 +157,6 @@ function ProfileEditor({ user }: { user: NonNullable<ReturnType<typeof useAuth>[
               <label className={labelClass}>Alternative phone
                 <input type="tel" maxLength={40} className={inputClass} value={profile.alternativePhone ?? ""} onChange={(e) => update("alternativePhone", e.target.value)} />
               </label>
-              <label className={labelClass}>Country code *
-                <input required minLength={2} maxLength={2} pattern="[A-Za-z]{2}" className={inputClass} value={profile.countryCode} onChange={(e) => update("countryCode", e.target.value.toUpperCase())} />
-                <span className="mt-1 block text-xs font-normal text-slate-500">Two-letter ISO country code, for example KE.</span>
-              </label>
               <label className={labelClass}>Preferred contact method
                 <select className={inputClass} value={profile.preferredContactMethod} onChange={(e) => update("preferredContactMethod", e.target.value as "email" | "phone")}>
                   <option value="email">Email</option>
@@ -175,22 +171,37 @@ function ProfileEditor({ user }: { user: NonNullable<ReturnType<typeof useAuth>[
               </label>
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className={labelClass}>Country
-                <select className={inputClass} value={profile.countryCode} disabled={countriesLoading} onChange={(event) => {
-                  const next = countries.find((item) => item.iso2 === event.target.value);
-                  update("countryCode", event.target.value);
-                  update("county", "");
-                  update("city", "");
-                  setOtherCounty("");
-                  setOtherCity("");
-                  setRegions([]);
-                  setCities([]);
-                  setLocationError("");
-                  if (next) update("countryName", next.name);
-                }}>
-                  {countries.length === 0 && <option value={profile.countryCode}>{profile.countryCode}</option>}
-                  {countries.map((country) => <option key={country.iso2} value={country.iso2}>{country.name}</option>)}
-                </select>
+              <label className={labelClass}>Country *
+                {countries.length > 0 ? (
+                  <select required className={inputClass} value={profile.countryCode} disabled={countriesLoading} onChange={(event) => {
+                    const next = countries.find((item) => item.iso2 === event.target.value);
+                    update("countryCode", event.target.value);
+                    update("county", "");
+                    update("city", "");
+                    setOtherCounty("");
+                    setOtherCity("");
+                    setRegions([]);
+                    setCities([]);
+                    setLocationError("");
+                    if (next) update("countryName", next.name);
+                  }}>
+                    {countries.map((country) => <option key={country.iso2} value={country.iso2}>{country.name}</option>)}
+                  </select>
+                ) : (
+                  <>
+                    <input required minLength={2} maxLength={2} pattern="[A-Za-z]{2}" className={inputClass} value={profile.countryCode} onChange={(event) => {
+                      update("countryCode", event.target.value.toUpperCase());
+                      update("countryName", "");
+                      update("county", "");
+                      update("city", "");
+                      setOtherCounty("");
+                      setOtherCity("");
+                      setRegions([]);
+                      setCities([]);
+                    }} />
+                    <span className="mt-1 block text-xs font-normal text-slate-500">Enter the two-letter ISO country code, for example KE.</span>
+                  </>
+                )}
               </label>
               <label className={labelClass}>County / administrative region
                 <select className={inputClass} value={profile.county && regions.includes(profile.county) ? profile.county : "__other__"} onChange={(event) => {
