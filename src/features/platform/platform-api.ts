@@ -54,6 +54,27 @@ export type PlatformOrganizationEvidenceBundle = {
   requiredEvidenceTypes: string[];
   evidence: PlatformOrganizationEvidence[];
 };
+export type PlatformSensitiveAccessGrant = {
+  id: string;
+  requesterUserId: string;
+  approverUserId: string | null;
+  resourceType: "organization_evidence";
+  resourceId: string;
+  organizationId: string;
+  purpose: string;
+  caseReference: string;
+  reason: string;
+  status: "pending" | "approved" | "denied" | "revoked";
+  requestedDurationMinutes: number;
+  requestedAt: string;
+  approvedAt: string | null;
+  expiresAt: string | null;
+  deniedAt: string | null;
+  denialReason: string | null;
+  revokedAt: string | null;
+  revocationReason: string | null;
+};
+
 export type PlatformRoleDefinition = {
   role: string;
   level: number;
@@ -93,6 +114,25 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const platformApi = {
   organizations: () => request<PlatformOrganization[]>("/platform/organizations"),
+  requestSensitiveAccess: (input: {
+    resourceType: "organization_evidence"; resourceId: string; organizationId: string;
+    purpose: string; caseReference: string; reason: string; durationMinutes: number;
+  }) => request<PlatformSensitiveAccessGrant>("/platform/sensitive-access/requests", {
+    method: "POST", body: JSON.stringify(input),
+  }),
+  sensitiveAccessRequests: () => request<PlatformSensitiveAccessGrant[]>("/platform/sensitive-access/requests"),
+  approveSensitiveAccess: (grantId: string, reason: string) =>
+    request<PlatformSensitiveAccessGrant>(`/platform/sensitive-access/requests/${grantId}/approve`, {
+      method: "POST", body: JSON.stringify({ reason }),
+    }),
+  denySensitiveAccess: (grantId: string, reason: string) =>
+    request<PlatformSensitiveAccessGrant>(`/platform/sensitive-access/requests/${grantId}/deny`, {
+      method: "POST", body: JSON.stringify({ reason }),
+    }),
+  revokeSensitiveAccess: (grantId: string, reason: string) =>
+    request<PlatformSensitiveAccessGrant>(`/platform/sensitive-access/requests/${grantId}/revoke`, {
+      method: "POST", body: JSON.stringify({ reason }),
+    }),
   organizationEvidence: (organizationId: string) =>
     request<PlatformOrganizationEvidenceBundle>(`/platform/organizations/${organizationId}/evidence`),
   organizationEvidenceDownload: (organizationId: string, evidenceId: string) =>
