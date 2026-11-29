@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { GlobalAdministratorSuccessionNotice } from "@/components/shared/global-administrator-succession-notice";
+
 import {
   login as authenticate,
   logout as endSession,
@@ -120,6 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={value}>
       {children}
+      <GlobalAdministratorSuccessionNotice />
     </AuthContext.Provider>
   );
 }
