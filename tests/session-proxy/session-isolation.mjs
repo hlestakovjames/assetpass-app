@@ -23,6 +23,18 @@ async function login(page, origin) {
   return response.body.accessToken;
 }
 
+async function loadIdentity(page, accessToken) {
+  const result = await page.evaluate(async (token) => {
+    const response = await fetch("/api/v1/auth/me", {
+      credentials: "include",
+      headers: { authorization: "Bearer " + token },
+    });
+    return { status: response.status, body: await response.json() };
+  }, accessToken);
+  assert.equal(result.status, 200, `identity lookup failed: ${JSON.stringify(result.body)}`);
+  return result.body;
+}
+
 async function csrfToken(page) {
   return page.evaluate(async () => {
     const response = await fetch("/api/v1/auth/csrf", { credentials: "include" });
@@ -62,6 +74,9 @@ try {
   const appPage = await context.newPage();
   const appAccessToken = await login(appPage, appOrigin);
   assert.equal(appAccessToken, "app-access-1");
+  const appIdentity = await loadIdentity(appPage, appAccessToken);
+  assert.equal(appIdentity.id, "shared-session-test-user");
+  assert.equal(appIdentity.email, "session-test@example.test");
 
   const appCookiesAfterLogin = await context.cookies(`${appOrigin}/api/v1/auth/me`);
   const appRefreshCookie = appCookiesAfterLogin.find((cookie) => cookie.name === "assetpass_refresh");
@@ -83,6 +98,9 @@ try {
   const marketplacePage = await context.newPage();
   const marketplaceAccessToken = await login(marketplacePage, marketplaceOrigin);
   assert.equal(marketplaceAccessToken, "marketplace-access-1");
+  const marketplaceIdentity = await loadIdentity(marketplacePage, marketplaceAccessToken);
+  assert.equal(marketplaceIdentity.id, appIdentity.id, "App and Marketplace must resolve to the same backend user identity.");
+  assert.equal(marketplaceIdentity.email, appIdentity.email, "App and Marketplace must resolve to the same account email.");
 
   const marketplaceCookiesAfterLogin = await context.cookies(`${marketplaceOrigin}/api/v1/auth/me`);
   const marketplaceRefreshCookie = marketplaceCookiesAfterLogin.find((cookie) => cookie.name === "assetpass_refresh");
@@ -178,7 +196,7 @@ try {
   });
   assert.equal(marketplaceMismatchedHostResponse.status(), 403, "Marketplace BFF must reject a Host belonging to App");
 
-  process.stdout.write("PASS: App and Marketplace browser sessions are host-isolated, independently refreshable and independently revocable.\n");
+  process.stdout.write("PASS: App and Marketplace resolve the same backend identity while maintaining host-isolated, independently refreshable and independently revocable sessions.\n");
 } finally {
   await context.close();
   await browser.close();
