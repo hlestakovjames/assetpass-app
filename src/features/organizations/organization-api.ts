@@ -56,6 +56,7 @@ export type OrganizationRoleDefinition = {
   name: string;
   description: string | null;
   isSystem: boolean;
+  isAssignable?: boolean;
   permissions: Array<{ key: string; name: string; description: string }>;
 };
 
