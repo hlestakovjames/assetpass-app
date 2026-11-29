@@ -155,7 +155,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
                     </div>
                     <p className="mt-2 text-xs leading-5 text-violet-900">The Founding Owner can oversee organization governance, manage membership and appoint operational roles, and control Marketplace participation and representation. This appointment does not automatically grant asset registration, custody, maintenance, transfer or disposal permissions.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {["organization.overview.read", "organization.governance.read", "organization.governance.manage", "organization.members.read", "organization.members.manage", "organization.roles.read", "organization.roles.manage", "organization.marketplace.participation.manage", "organization.marketplace.representatives.manage"].map((key) => <code key={key} className="rounded bg-white px-2 py-1 text-[10px] text-violet-800">{key}</code>)}
+                      {["organization.overview.read", "organization.governance.read", "organization.governance.manage", "organization.departments.read", "organization.members.read", "organization.members.manage", "organization.roles.read", "organization.roles.manage", "organization.marketplace.participation.manage", "organization.marketplace.representatives.manage"].map((key) => <code key={key} className="rounded bg-white px-2 py-1 text-[10px] text-violet-800">{key}</code>)}
                     </div>
                   </article>
                   {roleCatalog.map((role) => (
