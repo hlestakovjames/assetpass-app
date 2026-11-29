@@ -10,8 +10,8 @@ page.on("console", (message) => { if (message.type() === "error") process.stderr
 
 try {
   await page.goto(origin + "/login", { waitUntil: "domcontentloaded" });
-  await page.getByLabel("Email address").fill("session-test@example.test");
-  await page.getByLabel("Password").fill("test-only-password");
+  await page.getByLabel("Email address", { exact: true }).fill("session-test@example.test");
+  await page.getByLabel("Password", { exact: true }).fill("test-only-password");
   await page.getByRole("button", { name: "Sign in to AssetPass" }).click();
   await page.waitForURL("**/account");
 
