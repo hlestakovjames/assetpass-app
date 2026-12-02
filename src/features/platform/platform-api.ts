@@ -18,8 +18,6 @@ export type PlatformOrganization = {
   decisionNote: string | null;
 };
 
-export type UserApprovalStatus = "pending_review" | "approved" | "rejected";
-
 export type PlatformUser = {
   id: string;
   fullName: string;
@@ -77,7 +75,7 @@ export type PlatformRoleCandidate = {
   id: string;
   fullName: string;
   status: "active" | "inactive" | "suspended";
-  approvalStatus: UserApprovalStatus;
+  emailVerifiedAt: string | null;
 };
 
 export type PlatformRoleDefinition = {
