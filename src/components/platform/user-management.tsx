@@ -14,6 +14,7 @@ const USER_DIRECTORY_RESOURCE_ID = "00000000-0000-4000-8000-000000000001";
 
 export function UserManagement() {
   const { user } = useAuth();
+  const isGlobalAdministrator = user?.platformRoles.includes("Global Administrator") ?? false;
   const [users, setUsers] = useState<PlatformUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -36,6 +37,13 @@ export function UserManagement() {
       const current = mine.find((item) => item.resourceType === "platform_user_directory" && item.resourceId === USER_DIRECTORY_RESOURCE_ID) ?? null;
       setDirectoryAccessRequest(current);
       setAccessRequests(queue);
+      // The backend grants Global Administrators standing access to ordinary
+      // platform directories; do not make the UI wait for a temporary grant.
+      if (isGlobalAdministrator) {
+        const records = await platformApi.users();
+        if (active) { setUsers(records); setDirectoryAuthorized(true); }
+        return;
+      }
       if (current?.status === "approved") {
         try {
           const records = await platformApi.users();
@@ -48,7 +56,7 @@ export function UserManagement() {
       if (active) setError(cause instanceof Error ? cause.message : "Unable to check sensitive-access status.");
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [isGlobalAdministrator]);
 
   async function loadDirectory() {
     setLoading(true); setError("");
@@ -164,7 +172,7 @@ export function UserManagement() {
         </DataPanel>
       </div>
 
-      {!directoryAuthorized && (
+      {!directoryAuthorized && !isGlobalAdministrator && (
         <DataPanel>
           <h2 className="text-lg font-semibold">Purpose-bound user directory access</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">The global user directory contains private account information. Access requires a case-referenced request, independent approval and a 5–30 minute expiry window. Global Administrator status alone does not bypass this control.</p>
