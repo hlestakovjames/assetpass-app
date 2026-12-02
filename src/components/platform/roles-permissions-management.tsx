@@ -42,7 +42,7 @@ export function RolesPermissionsManagement() {
     [roles],
   );
   const eligibleUsers = useMemo(
-    () => users.filter((user) => user.status === "active" && user.approvalStatus === "approved"),
+    () => users.filter((user) => user.status === "active" && Boolean(user.emailVerifiedAt)),
     [users],
   );
 
@@ -89,7 +89,7 @@ export function RolesPermissionsManagement() {
         setDirectoryAccessBlocked(false);
         const firstDelegated = assignmentResult.value.find((item) => item.role !== "Global Administrator");
         setSelectedRoleId(firstDelegated?.id ?? assignmentResult.value[0]?.id ?? "");
-        const firstEligible = userResult.value.find((user) => user.status === "active" && user.approvalStatus === "approved");
+        const firstEligible = userResult.value.find((user) => user.status === "active" && Boolean(user.emailVerifiedAt));
         setAssignUserId(firstEligible?.id ?? "");
       } else {
         setUsers([]);
@@ -190,7 +190,7 @@ export function RolesPermissionsManagement() {
           <ErrorNotice message={error} />
           {/grant|sensitive access/i.test(error) && (
             <p className="mt-2 text-sm text-slate-600">
-              Platform user identities require a separate approved access grant.{" "}
+              Platform user identities require a separate approved directory-access grant.{" "}
               <Link href="/platform/users" className="font-semibold text-teal-700 underline">Open Global User Management to request access</Link>.
             </p>
           )}

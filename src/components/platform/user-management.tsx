@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   DataPanel,
   ErrorNotice,
@@ -10,8 +10,6 @@ import {
 import { platformApi, type PlatformUser, type PlatformSensitiveAccessGrant } from "@/features/platform/platform-api";
 import { useAuth } from "@/features/authentication/auth-provider";
 
-type ReviewDecision = "approve" | "reject";
-
 const USER_DIRECTORY_RESOURCE_ID = "00000000-0000-4000-8000-000000000001";
 
 export function UserManagement() {
@@ -20,10 +18,6 @@ export function UserManagement() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [reviewTarget, setReviewTarget] = useState<PlatformUser | null>(null);
-  const [decision, setDecision] = useState<ReviewDecision | null>(null);
-  const [note, setNote] = useState("");
-  const [reviewing, setReviewing] = useState(false);
   const [directoryAuthorized, setDirectoryAuthorized] = useState(false);
   const [directoryAccessRequest, setDirectoryAccessRequest] = useState<PlatformSensitiveAccessGrant | null>(null);
   const [accessRequests, setAccessRequests] = useState<PlatformSensitiveAccessGrant[]>([]);
@@ -117,58 +111,19 @@ export function UserManagement() {
   }, [directoryAuthorized, directoryAccessRequest?.expiresAt]);
 
   const filtered = useMemo(() => users.filter((user) =>
-    [user.fullName, user.email, user.status, user.approvalStatus, ...user.platformRoles]
+    [user.fullName, user.email, user.status, user.emailVerificationRequired ? "verification required" : "legacy account", ...user.platformRoles]
       .join(" ")
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   ), [users, query]);
 
-  const pendingCount = users.filter((user) => user.approvalStatus === "pending_review").length;
-  const unverifiedCount = users.filter((user) => !user.emailVerifiedAt).length;
-
-  function openReview(user: PlatformUser, nextDecision: ReviewDecision) {
-    setReviewTarget(user);
-    setDecision(nextDecision);
-    setNote("");
-    setError("");
-  }
-
-  function closeReview() {
-    if (reviewing) return;
-    setReviewTarget(null);
-    setDecision(null);
-    setNote("");
-  }
-
-  async function submitReview(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!reviewTarget || !decision || reviewing) return;
-    if (decision === "reject" && !note.trim()) {
-      setError("A reason is required when rejecting an account.");
-      return;
-    }
-
-    setReviewing(true);
-    setError("");
-    try {
-      const updated = await platformApi.reviewUser(reviewTarget.id, decision, note.trim() || undefined);
-      setUsers((current) => current.map((user) =>
-        user.id === updated.id ? { ...user, ...updated } : user,
-      ));
-      setReviewTarget(null);
-      setDecision(null);
-      setNote("");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to record the account decision.");
-    } finally {
-      setReviewing(false);
-    }
-  }
+  const verificationRequiredCount = users.filter((user) => user.emailVerificationRequired && !user.emailVerifiedAt).length;
+  const legacyUnverifiedCount = users.filter((user) => !user.emailVerificationRequired && !user.emailVerifiedAt).length;
 
   return (
     <PlatformAdminFrame
       title="User management"
-      description="Manage the global AssetPass account directory. New self-service registrations await internal Platform Administration review before sign-in. Email verification is not required for sign-in once an account is approved. Organization membership and organization approval remain separate."
+      description="View the global AssetPass account directory. New registrations activate automatically after email verification; no routine administrator approval is required. Existing unverified accounts are retained pending impact review. Organisation membership and organisation review remain separate."
     >
       {error && <div className="mb-5"><ErrorNotice message={error} /></div>}
       {accessRequests.some((item) => item.status === "pending") && (
@@ -196,12 +151,12 @@ export function UserManagement() {
           <p className="mt-2 text-3xl font-semibold">{users.length}</p>
         </DataPanel>
         <DataPanel>
-          <p className="text-sm text-slate-500">Accounts awaiting review</p>
-          <p className="mt-2 text-3xl font-semibold">{pendingCount}</p>
+          <p className="text-sm text-slate-500">Awaiting email verification</p>
+          <p className="mt-2 text-3xl font-semibold">{verificationRequiredCount}</p>
         </DataPanel>
         <DataPanel>
-          <p className="text-sm text-slate-500">Email verification not recorded</p>
-          <p className="mt-2 text-3xl font-semibold">{unverifiedCount}</p>
+          <p className="text-sm text-slate-500">Legacy unverified accounts</p>
+          <p className="mt-2 text-3xl font-semibold">{legacyUnverifiedCount}</p>
         </DataPanel>
         <DataPanel>
           <p className="text-sm text-slate-500">Active accounts</p>
@@ -232,7 +187,7 @@ export function UserManagement() {
           <div>
             <h2 className="text-lg font-semibold">Global user directory</h2>
             <p className="mt-1 text-sm text-slate-500">
-              New registrations remain unavailable for sign-in until internal review is approved. Password hashes and authentication secrets are never returned.
+              New registrations remain inactive until their email is verified. Existing unverified accounts are not forcibly locked out by this rollout. Password hashes and authentication secrets are never returned.
             </p>
           </div>
           <input
@@ -255,11 +210,9 @@ export function UserManagement() {
                 <tr>
                   <th className="px-3 py-3">Account</th>
                   <th className="px-3 py-3">Platform role</th>
-                  <th className="px-3 py-3">Email</th>
-                  <th className="px-3 py-3">Internal approval</th>
+                  <th className="px-3 py-3">Email verification</th>
                   <th className="px-3 py-3">Account access</th>
                   <th className="px-3 py-3">Created</th>
-                  <th className="px-3 py-3">Review actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -275,41 +228,11 @@ export function UserManagement() {
                         : <span className="text-slate-400">Standard user</span>}
                     </td>
                     <td className="px-3 py-4">
-                      <StatusPill status={user.emailVerifiedAt ? "verified" : "unverified"} />
-                    </td>
-                    <td className="px-3 py-4">
-                      <StatusPill status={user.approvalStatus} />
-                      {user.approvalReviewedAt && (
-                        <p className="mt-1 text-xs text-slate-500">
-                          {new Date(user.approvalReviewedAt).toLocaleDateString()}
-                        </p>
-                      )}
+                      <StatusPill status={user.emailVerifiedAt ? "verified" : user.emailVerificationRequired ? "verification required" : "legacy unverified"} />
                     </td>
                     <td className="px-3 py-4"><StatusPill status={user.status} /></td>
                     <td className="px-3 py-4 text-slate-600">
                       {new Date(user.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="px-3 py-4">
-                      {user.approvalStatus === "pending_review" ? (
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => openReview(user, "approve")}
-                            className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800"
-                          >
-                            Approve
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openReview(user, "reject")}
-                            className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-400">No action required</span>
-                      )}
                     </td>
                   </tr>
                 ))}
@@ -318,66 +241,10 @@ export function UserManagement() {
           </div>
         )}
         <p className="mt-4 text-xs leading-5 text-slate-500">
-          Accounts can sign in after internal approval. Email verification is not required for sign-in at this stage.
+          New accounts become active after email verification. This directory is read-only; organisation review and membership are managed separately. Existing unverified accounts remain unaffected until their rollout impact is reviewed.
         </p>
       </DataPanel>}
 
-      {reviewTarget && decision && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="user-review-title"
-            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-700">Account registration review</p>
-                <h2 id="user-review-title" className="mt-2 text-xl font-semibold text-slate-950">
-                  {decision === "approve" ? "Approve this account?" : "Reject this account?"}
-                </h2>
-                <p className="mt-2 text-sm text-slate-600">{reviewTarget.fullName} · {reviewTarget.email}</p>
-              </div>
-              <button type="button" onClick={closeReview} disabled={reviewing} aria-label="Close review" className="rounded-lg px-2 py-1 text-xl text-slate-500 hover:bg-slate-100">×</button>
-            </div>
-
-            <form onSubmit={submitReview} className="mt-5">
-              <label htmlFor="user-approval-note" className="block text-sm font-medium text-slate-700">
-                {decision === "approve" ? "Review note (optional)" : "Reason for rejection"}
-              </label>
-              <textarea
-                id="user-approval-note"
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                required={decision === "reject"}
-                maxLength={500}
-                rows={4}
-                placeholder={decision === "approve" ? "Add an internal review note…" : "Explain why this registration is being rejected…"}
-                className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-600"
-              />
-              <p className="mt-2 text-xs text-slate-500">
-                {reviewTarget.emailVerifiedAt
-                  ? "Approval will activate this account. Email verification is not required for sign-in at this stage."
-                  : "Email not yet verified. Approval will activate this account; email verification can be completed later."}
-              </p>
-              <div className="mt-6 flex justify-end gap-3">
-                <button type="button" onClick={closeReview} disabled={reviewing} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={reviewing || (decision === "reject" && !note.trim())}
-                  className={decision === "approve"
-                    ? "rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
-                    : "rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50"}
-                >
-                  {reviewing ? "Saving decision…" : decision === "approve" ? "Confirm approval" : "Confirm rejection"}
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
-      )}
     </PlatformAdminFrame>
   );
 }

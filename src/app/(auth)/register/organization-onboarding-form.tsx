@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   submitOrganizationOnboardingApplication,
+  resendOrganizationOnboardingVerification,
   type OrganizationOnboardingInput,
 } from "@/features/authentication/auth-client";
 import {
@@ -71,6 +72,8 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -384,7 +387,20 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
           <strong>Application received</strong>
           <p>{success}</p>
         </div>
-        <p className={styles.formNote}>No personal AssetPass account has been created. Your application is already in the Platform Administration review queue. Representative email verification is optional and does not delay review.</p>
+        <p className={styles.formNote}>Your application remains pending until the named representative verifies <strong>{values.representativeEmail}</strong>. Verification moves the organisation application into its separate review process; it does not certify the organisation or grant representative authority. No personal account is created at this stage.</p>
+        <button type="button" disabled={resendingVerification} onClick={async () => {
+          setResendingVerification(true);
+          setResendMessage("");
+          try {
+            const result = await resendOrganizationOnboardingVerification(values.representativeEmail ?? "");
+            setResendMessage(result.message);
+          } catch (cause) {
+            setResendMessage(cause instanceof Error ? cause.message : "Unable to request another verification email.");
+          } finally {
+            setResendingVerification(false);
+          }
+        }} style={{ color: "#0f8f84", background: "transparent", border: 0, textAlign: "center", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{resendingVerification ? "Requesting…" : "Resend representative verification email"}</button>
+        {resendMessage && <p className={styles.formNote} role="status">{resendMessage}</p>}
         <Link href="/organization-onboarding/session" style={{ color: "#0f8f84", textAlign: "center", fontSize: 12, fontWeight: 700 }}>Open your restricted application session</Link>
         <Link href="/" style={{ color: "#0f8f84", textAlign: "center", fontSize: 12, fontWeight: 700 }}>Return to AssetPass home</Link>
       </div>
