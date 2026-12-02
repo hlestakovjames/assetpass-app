@@ -42,7 +42,7 @@ export function RolesPermissionsManagement() {
     [roles],
   );
   const eligibleUsers = useMemo(
-    () => users.filter((user) => user.status === "active" && user.approvalStatus === "approved"),
+    () => users.filter((user) => user.status === "active" && Boolean(user.emailVerifiedAt)),
     [users],
   );
 
@@ -190,7 +190,7 @@ export function RolesPermissionsManagement() {
           <ErrorNotice message={error} />
           {/grant|sensitive access/i.test(error) && (
             <p className="mt-2 text-sm text-slate-600">
-              Platform user identities require a separate approved access grant.{" "}
+              Platform user identities require a separate approved directory-access grant.{" "}
               <Link href="/platform/users" className="font-semibold text-teal-700 underline">Open Global User Management to request access</Link>.
             </p>
           )}
