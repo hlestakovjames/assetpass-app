@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { registerAccount, type RegistrationInput } from "@/features/authentication/auth-client";
+import { registerAccount, resendEmailVerification, type RegistrationInput } from "@/features/authentication/auth-client";
 import { OrganizationOnboardingForm } from "./organization-onboarding-form";
 import {
   CONTACT_POSITION_OPTIONS,
@@ -198,6 +198,8 @@ export function RegisterForm() {
   const [locationError, setLocationError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState("");
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -438,8 +440,21 @@ export function RegisterForm() {
         <div className={styles.securityNote} style={{ marginTop: 0, padding: 14, border: "1px solid #b9e5d8", borderRadius: 8, background: "#effaf6", color: "#176b58" }}>
           <span className={styles.securityIcon}>✓</span><span>{success}</span>
         </div>
-        <p className={styles.formNote}>Your account will be available for sign-in after internal Platform Administration review. Email verification is not required for sign-in once your account is approved.</p>
-        <Link href="/login" style={{ color: "#0f8f84", textAlign: "center", fontSize: 12, fontWeight: 700 }}>Continue to sign in</Link>
+        <p className={styles.formNote}>We have sent a verification link to <strong>{values.email}</strong>. Verify that email address before signing in. Email verification activates your account automatically; no routine administrator approval is required.</p>
+        <button type="button" disabled={resendingVerification} onClick={async () => {
+          setResendingVerification(true);
+          setResendMessage("");
+          try {
+            const result = await resendEmailVerification(values.email ?? "");
+            setResendMessage(result.message);
+          } catch (cause) {
+            setResendMessage(cause instanceof Error ? cause.message : "Unable to request another verification email.");
+          } finally {
+            setResendingVerification(false);
+          }
+        }} style={{ color: "#0f8f84", background: "transparent", border: 0, textAlign: "center", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{resendingVerification ? "Requesting…" : "Resend verification email"}</button>
+        {resendMessage && <p className={styles.formNote} role="status">{resendMessage}</p>}
+        <Link href="/login" style={{ color: "#0f8f84", textAlign: "center", fontSize: 12, fontWeight: 700 }}>Continue to sign in after verification</Link>
       </div>
     );
   }
