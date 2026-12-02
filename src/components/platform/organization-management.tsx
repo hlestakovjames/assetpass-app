@@ -52,18 +52,19 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
 
   useEffect(() => {
     let active = true;
-    platformApi.mySensitiveAccessRequests().catch(() => [] as PlatformSensitiveAccessGrant[])
-      .then(async (mine) => {
-        if (!active) return;
-        const current = mine.find((item) => item.resourceType === "platform_organization_directory" && item.resourceId === ORGANIZATION_DIRECTORY_RESOURCE_ID) ?? null;
-        setDirectoryAccessRequest(current);
-        // The backend grants Global Administrators standing access to the ordinary
-        // organization directory; private organization evidence remains grant-protected.
+    const loadDirectory = async () => {
+      try {
+        // Global Administrators have standing access to the ordinary directory.
+        // Do not make that access depend on a sensitive-access request lookup.
         if (isGlobalAdministrator) {
           const records = await platformApi.organizations();
           if (active) { setOrganizations(records); setDirectoryAuthorized(true); }
           return;
         }
+        const mine = await platformApi.mySensitiveAccessRequests().catch(() => [] as PlatformSensitiveAccessGrant[]);
+        if (!active) return;
+        const current = mine.find((item) => item.resourceType === "platform_organization_directory" && item.resourceId === ORGANIZATION_DIRECTORY_RESOURCE_ID) ?? null;
+        setDirectoryAccessRequest(current);
         if (current?.status === "approved") {
           try {
             const records = await platformApi.organizations();
@@ -72,9 +73,13 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
             if (active) setError(cause instanceof Error ? cause.message : "The approved organization-directory grant is not active.");
           }
         }
-      })
-      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to check organization-directory access."); })
-      .finally(() => { if (active) setLoading(false); });
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "Unable to load organizations.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void loadDirectory();
     return () => { active = false; };
   }, [isGlobalAdministrator]);
 
@@ -87,7 +92,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
   }, []);
 
   useEffect(() => {
-    if (!directoryAuthorized || !directoryAccessRequest?.expiresAt) return;
+    if (isGlobalAdministrator || !directoryAuthorized || !directoryAccessRequest?.expiresAt) return;
     const remaining = Date.parse(directoryAccessRequest.expiresAt) - Date.now();
     const timeout = window.setTimeout(() => {
       setOrganizations([]);
