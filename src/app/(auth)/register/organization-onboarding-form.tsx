@@ -258,7 +258,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
   function continueToRepresentative() {
     setError("");
     if (!values.registrationStatus || (values.organizationType === "Government institution" && !["registered", "established_by_law"].includes(values.registrationStatus)) || !values.organizationDisplayName?.trim() ||
-        !values.contactEmail?.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(values.contactEmail) ||
+        !values.contactEmail?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.contactEmail) ||
         !values.contactPhone?.trim() || !values.physicalAddress?.trim()) {
       setError("Complete the required organisation identity, status, official email, phone and physical address before continuing.");
       return;
@@ -293,7 +293,7 @@ export function OrganizationOnboardingForm({ onBack }: { onBack: () => void }) {
   function continueToReview() {
     setError("");
     if (!values.representativeFirstName?.trim() || !values.representativeLastName?.trim() ||
-        !values.representativeEmail?.trim() || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(values.representativeEmail) ||
+        !values.representativeEmail?.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.representativeEmail) ||
         !values.representativePosition || !values.registrationRelationship) {
       setError("Complete the required representative identity, email, position and relationship details.");
       return;
