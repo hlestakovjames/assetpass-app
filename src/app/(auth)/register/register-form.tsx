@@ -41,7 +41,7 @@ const individualSteps = [
   { title: "Location and address", description: "Tell us where you are based. A physical address is optional." },
   { title: "Personal profile", description: "These details help tailor your AssetPass experience." },
   { title: "Account security", description: "Create the credentials you will use to sign in." },
-  { title: "Review and submit", description: "Check your information before submitting for internal account review." },
+  { title: "Review and submit", description: "Check your information before creating your account and receiving an email verification link." },
 ];
 
 const organizationSteps = [
