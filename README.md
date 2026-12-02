@@ -154,3 +154,8 @@ Draft integration: [PR #27](https://github.com/hlestakovjames/assetpass-app/pull
 Account Settings now includes an explicit individual Marketplace opt-in acknowledgement and an opt-out action. The UI distinguishes personal Marketplace participation from the central AssetPass identity, App access, organisation membership and organisation representation. Currently valid organisation representation grants are displayed separately. All changes are sent through the same-origin API BFF with CSRF protection; the backend is authoritative.
 
 App CI and Vercel preview checks passed for the current feature branch. The capability is not yet merged to the shared integration branch or deployed as an enabled production feature.
+
+
+## Global User Management and account activation
+
+The Global User Management page is a read-only directory for account identity, email-verification state and account status. It no longer exposes an Approve/Reject registration queue or presents internal approval as a sign-in prerequisite. New registrations become active after mandatory email verification; the platform user-directory API has no generic account-approval endpoint. Existing unverified accounts are shown separately and retain their existing access pending a deliberate impact review. Platform role candidates must be active and have a verified email; organisation application review and membership remain separate workflows.
