@@ -814,6 +814,19 @@ export async function verifyOrganizationOnboardingEmail(token: string): Promise<
   };
 }
 
+export async function resendOrganizationOnboardingVerification(representativeEmail: string): Promise<{ message: string }> {
+  const response = await fetch(`${API_BASE_URL}/organizations/onboarding/resend-verification`, {
+    method: "POST",
+    credentials: "include",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ representativeEmail }),
+  });
+  const payload = await readPayload<{ message?: unknown }>(response);
+  if (!response.ok) throw new Error(getErrorMessage(payload, "Unable to request another representative verification email."));
+  return { message: typeof payload?.message === "string" ? payload.message : "If a pending organisation application exists, a verification email will be sent." };
+}
+
 export type OrganizationOnboardingEvidenceData = {
   id: string;
   evidenceType: string;
