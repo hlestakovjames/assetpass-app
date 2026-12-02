@@ -440,7 +440,7 @@ export function RegisterForm() {
         <div className={styles.securityNote} style={{ marginTop: 0, padding: 14, border: "1px solid #b9e5d8", borderRadius: 8, background: "#effaf6", color: "#176b58" }}>
           <span className={styles.securityIcon}>✓</span><span>{success}</span>
         </div>
-        <p className={styles.formNote}>We have sent a verification link to <strong>{values.email}</strong>. Verify that email address before signing in. Email verification activates your account automatically; no routine administrator approval is required.</p>
+        <p className={styles.formNote}>Check the inbox for <strong>{values.email}</strong> for a verification link. If it does not arrive, use the resend action below. Verify that email address before signing in. Email verification activates your account automatically; no routine administrator approval is required.</p>
         <button type="button" disabled={resendingVerification} onClick={async () => {
           setResendingVerification(true);
           setResendMessage("");
