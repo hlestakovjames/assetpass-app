@@ -89,7 +89,7 @@ export function RolesPermissionsManagement() {
         setDirectoryAccessBlocked(false);
         const firstDelegated = assignmentResult.value.find((item) => item.role !== "Global Administrator");
         setSelectedRoleId(firstDelegated?.id ?? assignmentResult.value[0]?.id ?? "");
-        const firstEligible = userResult.value.find((user) => user.status === "active" && user.approvalStatus === "approved");
+        const firstEligible = userResult.value.find((user) => user.status === "active" && Boolean(user.emailVerifiedAt));
         setAssignUserId(firstEligible?.id ?? "");
       } else {
         setUsers([]);
