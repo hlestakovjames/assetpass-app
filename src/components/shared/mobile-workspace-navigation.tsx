@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useAuth } from "@/features/authentication/auth-provider";
 import {
   selectWorkspaceContext,
@@ -91,18 +92,18 @@ export function MobileWorkspaceNavigation({
             </div>
             <nav className="flex-1 space-y-1 overflow-y-auto p-3">
               {links.map((link) => (
-                <button
+                <Link
                   key={link.href}
-                  type="button"
-                  disabled={navigatingTo !== null}
-                  onClick={() => void navigate(link)}
-                  className="flex min-h-12 w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-800 disabled:opacity-60"
+                  href={link.href}
+                  onClick={(event) => { event.preventDefault(); void navigate(link); }}
+                  aria-disabled={navigatingTo !== null}
+                  className="flex min-h-12 w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-800 aria-disabled:opacity-60"
                 >
                   <span>{link.label}</span>
                   {navigatingTo === link.href && (
                     <span className="text-xs text-slate-500">Switching…</span>
                   )}
-                </button>
+                </Link>
               ))}
               {error && (
                 <p role="alert" className="rounded-lg bg-rose-50 p-3 text-xs leading-5 text-rose-700">
