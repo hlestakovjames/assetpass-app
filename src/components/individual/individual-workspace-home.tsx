@@ -20,6 +20,7 @@ export function IndividualWorkspaceHome() {
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6"><h2 className="font-semibold">My personal assets</h2><p className="mt-2 text-sm leading-6 text-slate-500">Personal asset registration, QR identity, ownership history and lifecycle records will connect here. These records are not yet available through the current backend API.</p><span className="mt-5 inline-block rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500">Asset API phase pending</span></div>
           <Link href="/organization/overview" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-teal-300"><h2 className="font-semibold">My organization workspaces</h2><p className="mt-2 text-sm leading-6 text-slate-500">Open organizations where you have an active membership. Each organization has its own roles and permissions.</p><span className="mt-5 inline-block text-sm font-semibold text-teal-700">View organizations →</span></Link>
         </section>
+      </div>
     </div>
   );
 }
