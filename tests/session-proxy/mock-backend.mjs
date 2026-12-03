@@ -91,6 +91,7 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (url.pathname === "/api/v1/auth/login" && request.method === "POST") {
+    session.selectedWorkspace = null;
     session.generation = 1;
     session.refresh = key + "-refresh-" + session.generation;
     session.access = key + "-access-" + session.generation;
