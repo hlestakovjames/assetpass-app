@@ -51,8 +51,12 @@ try {
   );
 
   await page.goto(origin + "/platform/security", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Sensitive access requests" }).waitFor();
+  await page.getByText("Integration pending", { exact: true }).waitFor();
+  assert.equal(await page.getByText("Demo environment").count(), 0, "reserved module route must not render the legacy demo console");
+
+  await page.goto(origin + "/platform/not-a-real-module", { waitUntil: "domcontentloaded" });
   await page.getByText("This page could not be found.", { exact: false }).waitFor();
-  assert.equal(await page.getByText("Demo environment").count(), 0, "unimplemented module route must not render the legacy demo console");
 
   await page.goto(origin + "/platform/overview", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Platform overview" }).waitFor();
