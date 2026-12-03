@@ -26,7 +26,11 @@ try {
   await page.getByRole("link", { name: "Open workspace" }).waitFor();
   assert.equal(await page.getByRole("button", { name: "Accept invitation" }).count(), 0);
 
-  process.stdout.write("PASS: authenticated organization invitation appears in-app, accepts with CSRF protection, and moves into active workspaces.\n");
+  await page.getByRole("link", { name: "Open workspace" }).click();
+  await page.waitForURL((url) => url.pathname === "/organization/app-org-1", { timeout: 15000 });
+  await page.getByRole("heading", { name: "App Test Organization" }).waitFor();
+
+  process.stdout.write("PASS: authenticated organization invitation appears in-app, accepts with CSRF protection, moves into active workspaces, selects its backend context and opens the matching organization workspace.\n");
 } finally {
   await context.close();
   await browser.close();
