@@ -45,7 +45,7 @@ export default function LoginPage() {
           <span>New to AssetPass?</span>
           <Link href="/register">Create an account <span aria-hidden="true">→</span></Link>
           <span aria-hidden="true">·</span>
-          <Link href="/marketplace">Explore marketplace</Link>
+          <a href="https://marketplace.assetpass.nexushubgroup.co.ke/">Explore marketplace</a>
         </div>
       </section>
 
