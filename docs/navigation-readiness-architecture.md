@@ -91,3 +91,7 @@ The shared workspace navigation and pending-destination components establish the
 ## Delivery sequencing
 
 This navigation-readiness foundation does not change the six-phase roadmap. Phase 2 asset registration/identification, Phase 3 lifecycle operations and later capabilities remain unimplemented until their normal roadmap gates are reached. Marketplace navigation will be addressed in the separate Marketplace repository after the App navigation foundation is reviewed and accepted.
+
+## Shared interface foundations
+
+The shared navigation shell is now paired with reusable presentation primitives in `src/components/shared/workspace-primitives.tsx`: page headings, panels/detail sections, filter bars, form sections, status indicators, data tables, tabs and action menus. These are UI-only building blocks. They do not own domain data, API calls, authorization or consequential business behavior.
