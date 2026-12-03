@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DataPanel, ErrorNotice, PlatformAdminFrame } from "./platform-admin-frame";
+import { MarketplaceAdministratorManagement } from "./marketplace-administrator-management";
 import {
   platformApi,
   type PlatformPermission,
@@ -315,6 +316,7 @@ export function RolesPermissionsManagement() {
           </DataPanel>
         </div>
       </div>
+      <MarketplaceAdministratorManagement />
     </PlatformAdminFrame>
   );
 }
