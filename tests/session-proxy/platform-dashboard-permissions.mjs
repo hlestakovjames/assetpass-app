@@ -34,7 +34,7 @@ try {
   await page.getByText("Global asset analytics", { exact: true }).waitFor();
 
   await page.goto(origin + "/platform/asset-analytics", { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Global asset analytics" }).waitFor();
+  await page.getByRole("heading", { name: "Global asset analytics" }).first().waitFor();
   await page.getByText("Integration pending", { exact: true }).waitFor();
   assert.equal(
     platformApiRequests.some((url) => url.endsWith("/api/v1/platform/asset-analytics")),
@@ -51,7 +51,7 @@ try {
   );
 
   await page.goto(origin + "/platform/security", { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Sensitive access requests" }).waitFor();
+  await page.getByRole("heading", { name: "Sensitive access requests" }).first().waitFor();
   await page.getByText("Integration pending", { exact: true }).waitFor();
   assert.equal(await page.getByText("Demo environment").count(), 0, "reserved module route must not render the legacy demo console");
 
