@@ -32,6 +32,16 @@ try {
   await page.getByText("Integration pending", { exact: true }).waitFor();
   assert.equal(assetRequests.length, 0, "pending asset destinations must not request unimplemented asset APIs");
 
+  await page.evaluate(async () => {
+    const csrfResponse = await fetch("/api/v1/auth/csrf", { credentials: "include" });
+    const { csrfToken } = await csrfResponse.json();
+    await fetch("/api/v1/auth/logout", {
+      method: "POST",
+      credentials: "include",
+      headers: { "x-csrf-token": csrfToken },
+    });
+  });
+
   process.stdout.write("PASS: Individual workspace navigation is available and reserved asset routes render honest pending shells without speculative API calls.\n");
 } finally {
   await context.close();
