@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ACCOUNT_CENTER_URL } from "@/config/account-center";
 
 import { ThemeSelector } from "@/components/theme-selector";
 import { useAuth } from "@/features/authentication/auth-provider";
@@ -224,6 +226,8 @@ export function PlatformHeader({
                 </span>
               </div>
 
+              <div className="profile-menu-divider" />
+              <Link href={ACCOUNT_CENTER_URL} role="menuitem" onClick={() => setAccountMenuOpen(false)} className="profile-menu-signout">My Account</Link>
               <div className="profile-menu-divider" />
 
               {!confirmLogout ? (
