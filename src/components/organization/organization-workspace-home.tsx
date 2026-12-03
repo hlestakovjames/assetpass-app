@@ -11,7 +11,7 @@ import { WorkspaceContextSwitcher } from "@/components/shared/workspace-context-
 
 export function OrganizationWorkspaceHome() {
   const router = useRouter();
-  const { status, user } = useAuth();
+  const { status, user, refreshIdentity } = useAuth();
   const [organizations, setOrganizations] = useState<OrganizationContext[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -71,6 +71,7 @@ export function OrganizationWorkspaceHome() {
     setNotice("");
     try {
       await organizationApi.acceptInvitation(item.id, item.membership_id);
+      await refreshIdentity();
       const refreshed = await organizationApi.mine();
       setOrganizations(refreshed);
       setNotice(`You have joined ${item.display_name}. Its workspace is now available.`);
