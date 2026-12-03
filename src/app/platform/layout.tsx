@@ -1,5 +1,4 @@
 import { Suspense, type ReactNode } from "react";
-import { OrganizationDemoProvider } from "@/features/organizations/organization-demo-provider";
 import { AuthGuard } from "@/features/authentication/auth-guard";
 import { PlatformWorkspaceGuard } from "@/features/authentication/platform-workspace-guard";
 
@@ -15,19 +14,11 @@ function PlatformLoadingState() {
   );
 }
 
-export default function PlatformLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default function PlatformLayout({ children }: { children: ReactNode }) {
   return (
     <AuthGuard>
       <PlatformWorkspaceGuard>
-      <OrganizationDemoProvider>
-        <Suspense fallback={<PlatformLoadingState />}>
-          {children}
-        </Suspense>
-      </OrganizationDemoProvider>
+        <Suspense fallback={<PlatformLoadingState />}>{children}</Suspense>
       </PlatformWorkspaceGuard>
     </AuthGuard>
   );
