@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import {
@@ -22,19 +22,14 @@ export function WorkspaceContextSwitcher() {
   const [error, setError] = useState("");
 
   const workspaces = user?.availableWorkspaces ?? [];
-  const activeWorkspace = useMemo(() => {
-    if (user?.selectedWorkspace) return user.selectedWorkspace;
-    return workspaces.find(
+  const activeWorkspace =
+    user?.selectedWorkspace ??
+    workspaces.find(
       (workspace) =>
         pathname === workspace.href ||
         pathname.startsWith(`${workspace.href.replace(/\/$/, "")}/`),
-    ) ?? null;
-  }, [pathname, user?.selectedWorkspace, workspaces]);
-
-  useEffect(() => {
-    setOpen(false);
-    setError("");
-  }, [pathname]);
+    ) ??
+    null;
 
   async function handleSelect(workspace: AvailableWorkspace) {
     if (switchingKey) return;
