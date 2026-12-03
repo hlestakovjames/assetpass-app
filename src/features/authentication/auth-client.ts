@@ -121,6 +121,12 @@ async function readPayload<T>(response: Response): Promise<T | null> {
   return response.json().catch(() => null) as Promise<T | null>;
 }
 
+async function isInvalidCsrfResponse(response: Response): Promise<boolean> {
+  if (response.status !== 403) return false;
+  const payload = await response.clone().json().catch(() => null) as { message?: unknown } | null;
+  return payload?.message === "Invalid CSRF token.";
+}
+
 function getErrorMessage(
   payload: unknown,
   fallback: string,
@@ -165,29 +171,34 @@ export function subscribeToAuth(
   };
 }
 
+let csrfBootstrapInFlight: Promise<string> | null = null;
+
 async function bootstrapCsrfToken(): Promise<string> {
-  const response = await fetch(`${API_BASE_URL}/auth/csrf`, {
-    method: "GET",
-    credentials: "include",
-    cache: "no-store",
-    headers: {
-      Accept: "application/json",
-    },
-  });
+  if (csrfBootstrapInFlight) return csrfBootstrapInFlight;
 
-  const payload = await readPayload<{ csrfToken?: string }>(response);
+  const operation = (async () => {
+    const response = await fetch(`${API_BASE_URL}/auth/csrf`, {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    });
+    const payload = await readPayload<{ csrfToken?: string }>(response);
+    if (!response.ok || typeof payload?.csrfToken !== "string") {
+      throw new Error(
+        getErrorMessage(payload, "Unable to establish a secure authentication session."),
+      );
+    }
+    csrfToken = payload.csrfToken;
+    return csrfToken;
+  })();
 
-  if (!response.ok || typeof payload?.csrfToken !== "string") {
-    throw new Error(
-      getErrorMessage(
-        payload,
-        "Unable to establish a secure authentication session.",
-      ),
-    );
+  csrfBootstrapInFlight = operation;
+  try {
+    return await operation;
+  } finally {
+    if (csrfBootstrapInFlight === operation) csrfBootstrapInFlight = null;
   }
-
-  csrfToken = payload.csrfToken;
-  return csrfToken;
 }
 
 export async function login(
@@ -254,17 +265,20 @@ export async function refreshAccessToken(): Promise<string | null> {
   }
 
   const refreshOperation = (async () => {
-    const token = csrfToken ?? (await bootstrapCsrfToken());
+    let token = csrfToken ?? (await bootstrapCsrfToken());
 
-    const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+    const makeRefreshRequest = () => fetch(`${API_BASE_URL}/auth/refresh`, {
       method: "POST",
       credentials: "include",
       cache: "no-store",
-      headers: {
-        Accept: "application/json",
-        "X-CSRF-Token": token,
-      },
+      headers: { Accept: "application/json", "X-CSRF-Token": token },
     });
+
+    let response = await makeRefreshRequest();
+    if (await isInvalidCsrfResponse(response)) {
+      token = await bootstrapCsrfToken();
+      response = await makeRefreshRequest();
+    }
 
     const payload = await readPayload<RefreshResponse>(response);
 
@@ -350,42 +364,34 @@ export async function apiFetch(
 
   const method = (init.method ?? "GET").toUpperCase();
   const csrfRequired = ["POST", "PUT", "PATCH", "DELETE"].includes(method);
-  const requestCsrfToken = csrfRequired
+  let requestCsrfToken = csrfRequired
     ? csrfToken ?? (await bootstrapCsrfToken())
     : null;
 
-  const makeRequest = (token: string | null) => {
+  const makeRequest = (bearerToken: string | null) => {
     const headers = new Headers(init.headers);
-
     headers.set("Accept", "application/json");
-
-    if (token) {
-      headers.set("Authorization", `Bearer ${token}`);
-    }
-    if (requestCsrfToken) {
-      headers.set("X-CSRF-Token", requestCsrfToken);
-    }
-
-    return fetch(url, {
-      ...init,
-      headers,
-      credentials: "include",
-    });
+    if (bearerToken) headers.set("Authorization", `Bearer ${bearerToken}`);
+    if (requestCsrfToken) headers.set("X-CSRF-Token", requestCsrfToken);
+    return fetch(url, { ...init, headers, credentials: "include", cache: "no-store" });
   };
 
-  let response = await makeRequest(accessToken);
-
-  if (response.status !== 401 || !accessToken) {
+  const sendWithCsrfRecovery = async (bearerToken: string | null): Promise<Response> => {
+    let response = await makeRequest(bearerToken);
+    if (csrfRequired && await isInvalidCsrfResponse(response)) {
+      requestCsrfToken = await bootstrapCsrfToken();
+      response = await makeRequest(bearerToken);
+    }
     return response;
-  }
+  };
+
+  let response = await sendWithCsrfRecovery(accessToken);
+  if (response.status !== 401 || !accessToken) return response;
 
   const refreshedToken = await refreshAccessToken();
+  if (!refreshedToken) return response;
 
-  if (!refreshedToken) {
-    return response;
-  }
-
-  response = await makeRequest(refreshedToken);
+  response = await sendWithCsrfRecovery(refreshedToken);
   return response;
 }
 
