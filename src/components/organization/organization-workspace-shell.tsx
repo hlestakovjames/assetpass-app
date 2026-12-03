@@ -64,7 +64,7 @@ export function OrganizationWorkspaceShell({
         </div>
       </header>
       <div className="mx-auto flex max-w-[1600px]">
-        <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white px-4 py-6 lg:block">
+        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-4 py-6 lg:block">
           <WorkspaceNavigation
             workspace="organization"
             organizationId={organizationId}
