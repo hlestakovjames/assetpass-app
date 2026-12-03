@@ -10,7 +10,10 @@ const ORGANIZATION_DIRECTORY_RESOURCE_ID = "00000000-0000-4000-8000-000000000002
 export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: boolean }) {
   const { user } = useAuth();
   const isGlobalAdministrator = user?.platformRoles.includes("Global Administrator") ?? false;
-  const canReviewOrganizations = user?.platformPermissions.includes("platform.organizations.review") ?? false;
+  const canReviewOrganizations = Boolean(
+    user?.platformPermissions.includes("platform.organizations.read") &&
+    user.platformPermissions.includes("platform.organizations.review"),
+  );
   const canApproveSensitiveAccess = user?.platformPermissions.includes("platform.sensitive_access.approve") ?? false;
   const [organizations, setOrganizations] = useState<PlatformOrganization[]>([]);
   const [statusFilter, setStatusFilter] = useState<"all" | OrganizationStatus>(pendingOnly ? "pending_review" : "all");
