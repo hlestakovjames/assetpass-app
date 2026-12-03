@@ -105,7 +105,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
       setError("Your approved organization-directory access has expired. Request a new grant to continue.");
     }, Math.max(remaining, 0));
     return () => window.clearTimeout(timeout);
-  }, [directoryAuthorized, directoryAccessRequest?.expiresAt]);
+  }, [isGlobalAdministrator, directoryAuthorized, directoryAccessRequest?.expiresAt]);
 
   useEffect(() => {
     if (!evidenceBundle || !accessRequest?.expiresAt) return;
