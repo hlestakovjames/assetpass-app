@@ -197,7 +197,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   const canManageRoles = Boolean(workspace?.permissions.includes("organization.roles.permissions.manage"));
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="text-slate-900">
       <div className="mx-auto max-w-6xl px-5 py-10">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Organization administration</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Members & access</h1>
@@ -344,6 +344,6 @@ export function OrganizationMembersManagement({ organizationId }: { organization
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }
