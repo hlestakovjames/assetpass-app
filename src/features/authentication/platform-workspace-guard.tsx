@@ -7,23 +7,26 @@ import { useAuth } from "./auth-provider";
 export function PlatformWorkspaceGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, status } = useAuth();
-  const hasPlatformRole = Boolean(user?.platformRoles?.length);
+  const hasPlatformWorkspace = Boolean(
+    user?.availableWorkspaces?.some((workspace) => workspace.type === "platform"),
+  );
+  const hasSelectedPlatformContext = user?.selectedWorkspace?.type === "platform";
 
   useEffect(() => {
     if (status === "unauthenticated") {
       router.replace("/login");
       return;
     }
-    if (status === "authenticated" && !hasPlatformRole) {
-      router.replace(user?.defaultWorkspace?.href ?? "/account");
+    if (status === "authenticated" && (!hasPlatformWorkspace || !hasSelectedPlatformContext)) {
+      router.replace(user?.selectedWorkspace?.href ?? "/account");
     }
-  }, [status, hasPlatformRole, user?.defaultWorkspace?.href, router]);
+  }, [status, hasPlatformWorkspace, hasSelectedPlatformContext, user?.selectedWorkspace?.href, router]);
 
-  if (status !== "authenticated" || !hasPlatformRole) {
+  if (status !== "authenticated" || !hasPlatformWorkspace || !hasSelectedPlatformContext) {
     return (
       <main className="flex min-h-screen items-center justify-center p-6">
         <p className="text-sm text-slate-500" role="status">
-          Verifying your platform administration access…
+          Verifying your selected Platform Administration context…
         </p>
       </main>
     );
