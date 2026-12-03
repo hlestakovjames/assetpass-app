@@ -69,3 +69,12 @@ Platform Administration navigation is filtered by the effective `platformPermiss
 - `/organization/overview` remains a membership-discovery page; opening a specific organisation persists that exact context before navigation.
 - Mobile cross-workspace links use the existing backend context-selection workflow before navigating to a different available context.
 - Route guards are client-side navigation controls only. Backend authorization remains authoritative for every resource and operation.
+
+
+## Platform Administration route composition
+
+The active Platform Administration route set is composed from explicit page routes and the shared `PlatformPermissionBoundary`. Each implemented page declares the exact effective permission keys required to mount its child screen. The boundary reads the backend-resolved identity permissions and prevents unauthorized child data-loading effects from running on direct navigation. The permission-filtered navigation and route boundary are both client-side usability controls; every backend endpoint remains responsible for authorization, role ceilings, purpose-bound sensitive access, CSRF and resource scope.
+
+The platform layout requires authenticated identity and the selected `platform` workspace context. It does not mount organization demo state. The catch-all `/platform/[module]` route deliberately returns not-found so a planned slug cannot fall through to the retired sample-data console. Add a concrete route only after its API, permission contract, acceptance criteria and tests exist.
+
+The current API-backed Platform Administration pages are overview, organizations, registrations, users and roles/permissions. The effective permission requirements are recorded in the App README and the cross-repository Platform Administration architecture. The target eight responsibility domains and their future submodules remain architecture, not a statement that every module is live.
