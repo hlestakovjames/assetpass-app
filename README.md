@@ -171,3 +171,8 @@ The switcher is navigation support, not an authorization boundary. The backend v
 ### Permission-aware Platform Administration navigation
 
 Platform Administration navigation consumes the backend-resolved `platformPermissions` from `/auth/me`; it does not infer module access from platform role names. Overview summaries load organization and user directory data only when the corresponding read permission is present, and organization review actions are shown only with `platform.organizations.review`. The backend continues to enforce exact permission grants, role ceilings and purpose-bound sensitive-access grants. The App should not expose a module as implemented merely because its architecture has a placeholder route.
+
+
+### Selected-context route enforcement
+
+The Individual and Platform Administration route guards require the corresponding context to be selected for the current authenticated session. Organisation detail routes additionally require the selected organisation ID to match the route ID and that organisation to remain in the backend-resolved available workspace list. The organisation overview remains a membership-discovery page; opening an organisation first selects its exact context through the backend. Mobile cross-workspace navigation also selects the matching available context before routing. These client guards improve navigation consistency only; backend membership, permission and resource-scope checks remain mandatory.
