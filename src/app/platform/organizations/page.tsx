@@ -1,8 +1,12 @@
 import { OrganizationManagement } from "@/components/platform/organization-management";
+import { PlatformPermissionBoundary } from "@/components/platform/platform-permission-boundary";
 
-// This management page opts out of Next.js instant-navigation validation.
 export const instant = false;
 
 export default function OrganizationsPage() {
-  return <OrganizationManagement />;
+  return (
+    <PlatformPermissionBoundary requiredPermissions={["platform.organizations.read"]}>
+      <OrganizationManagement />
+    </PlatformPermissionBoundary>
+  );
 }
