@@ -176,3 +176,26 @@ Platform Administration navigation consumes the backend-resolved `platformPermis
 ### Selected-context route enforcement
 
 The Individual and Platform Administration route guards require the corresponding context to be selected for the current authenticated session. Organisation detail routes additionally require the selected organisation ID to match the route ID and that organisation to remain in the backend-resolved available workspace list. The organisation overview remains a membership-discovery page; opening an organisation first selects its exact context through the backend. Mobile cross-workspace navigation also selects the matching available context before routing. These client guards improve navigation consistency only; backend membership, permission and resource-scope checks remain mandatory.
+
+
+## Platform Administration dashboard — current implementation
+
+The Platform Administration workspace now uses one active, API-backed shell for the implemented modules. The active navigation is built from the backend-resolved `platformPermissions` in `/auth/me`; it does not infer access from a platform role title. The shared context switcher continues to use only backend-resolved available workspaces and the session-scoped context-selection endpoint.
+
+Implemented route surfaces in this increment:
+
+| Route | Required effective permission(s) | Current capability boundary |
+|---|---|---|
+| `/platform/overview` | `platform.overview.view` | Permission-scoped organization/user summaries; each directory query additionally requires its own permission and sensitive-access policy |
+| `/platform/organizations` | `platform.organizations.read` | Organization directory; private directory access remains purpose-bound except where backend standing authority applies |
+| `/platform/registrations` | `platform.organizations.read` and `platform.organizations.review` | Review queue and actions; evidence remains independently purpose-bound |
+| `/platform/users` | `platform.users.read` | User directory; private directory access remains separately controlled |
+| `/platform/roles-permissions` | `platform.roles.read` | Role and permission management UI; consequential mutations remain backend-authorized and protected by the existing governance contract |
+
+A route-level permission boundary prevents unauthorized child screens from mounting and issuing their data requests when a user opens a URL directly. The backend remains the actual security boundary and must enforce the same permissions, role ceilings, purpose-bound grants, CSRF and resource scope for every API operation. The route boundary is a navigation/data-loading safeguard, not a replacement for server authorization.
+
+The retired legacy 28-entry demo console is no longer the fallback for arbitrary `/platform/:module` URLs. Unimplemented module slugs return not-found rather than rendering sample organizations, local-only review actions or fabricated notifications. Their architectural placeholders are not live capabilities. The Platform Administration layout no longer mounts the organization demo-data provider.
+
+This is an incremental consolidation, not completion of the full target Global Administrator architecture. Global asset analytics, lifecycle, ownership/succession management screens, security, audit, compliance, integrations, operations, commercial settings, support and Marketplace operational modules remain planned or separately implemented only when their backend contracts and permission controls are ready. Marketplace Administrator appointment management remains a separate control-plane feature and must not be conflated with the Marketplace operational dashboard.
+
+Validation: `npm run lint`, `npm run build` and the platform route/permission browser regression are required before this increment is marked tested. No backend permission grants, role assignments, database schema, production data, environment variables or deployments are changed by this frontend increment.
