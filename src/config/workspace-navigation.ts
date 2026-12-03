@@ -1,4 +1,4 @@
-const ACCOUNT_CENTER_URL = `${(process.env.NEXT_PUBLIC_ASSETPASS_ACCOUNT_ORIGIN || "https://account.assetpass.nexushubgroup.co.ke").replace(/\/$/, "")}/`;
+import { ACCOUNT_CENTER_URL } from "@/config/account-center";
 
 export type AppWorkspace = "individual" | "organization" | "platform";
 export type NavigationReadiness = "implemented" | "pending";
