@@ -8,15 +8,15 @@ import { AssetPassBrand } from "@/components/shared/assetpass-brand";
 import { WorkspaceContextSwitcher } from "@/components/shared/workspace-context-switcher";
 
 const navigation = [
-  { href: "/platform/overview", label: "Overview", icon: "▦", permission: "platform.overview.view" },
-  { href: "/platform/organizations", label: "Organizations", icon: "▤", permission: "platform.organizations.read" },
-  { href: "/platform/registrations", label: "Registration reviews", icon: "✓", permission: "platform.organizations.review" },
-  { href: "/platform/users", label: "Users", icon: "♙", permission: "platform.users.read" },
-  { href: "/platform/roles-permissions", label: "Roles & permissions", icon: "⚿", permission: "platform.roles.read" },
+  { href: "/platform/overview", label: "Overview", icon: "▦", permissions: ["platform.overview.view"] },
+  { href: "/platform/organizations", label: "Organizations", icon: "▤", permissions: ["platform.organizations.read"] },
+  { href: "/platform/registrations", label: "Registration reviews", icon: "✓", permissions: ["platform.organizations.read", "platform.organizations.review"] },
+  { href: "/platform/users", label: "Users", icon: "♙", permissions: ["platform.users.read"] },
+  { href: "/platform/roles-permissions", label: "Roles & permissions", icon: "⚿", permissions: ["platform.roles.read"] },
 ];
 
 function NavigationLinks({ pathname, permissions, onNavigate }: { pathname: string; permissions: string[]; onNavigate?: () => void }) {
-  const availableNavigation = navigation.filter((item) => permissions.includes(item.permission));
+  const availableNavigation = navigation.filter((item) => item.permissions.every((permission) => permissions.includes(permission)));
   return (
     <nav aria-label="Platform administration" className="space-y-1">
       {availableNavigation.length === 0 ? (
