@@ -15,7 +15,7 @@ export function IndividualWorkspaceShell({ children }: { children: ReactNode }) 
   async function signOut() {
     try {
       await logout();
-    } finally {
+    } catch {\n      // The auth client clears the local session even if the request fails.\n    } finally {
       router.replace("/login");
       router.refresh();
     }
@@ -36,7 +36,7 @@ export function IndividualWorkspaceShell({ children }: { children: ReactNode }) 
         </div>
       </header>
       <div className="mx-auto flex max-w-[1600px]">
-        <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white px-4 py-6 lg:block">
+        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-4 py-6 lg:block">
           <WorkspaceNavigation workspace="individual" />
           <div className="mt-8 border-t border-slate-100 pt-4">
             <p className="truncate text-xs font-semibold text-slate-700">{user?.fullName ?? "AssetPass account"}</p>
