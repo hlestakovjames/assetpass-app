@@ -166,3 +166,8 @@ The Global User Management page is a read-only directory for account identity, e
 The Individual, Organisation and Platform Administration workspace shells expose one shared context switcher. It lists only the workspaces returned for the authenticated identity and changes context by calling `POST /api/v1/workspaces/context/select` through the authenticated same-origin API client. The client refreshes `/auth/me` after the backend confirms the selection, then navigates to the selected workspace. Failed selections leave the current route and context unchanged.
 
 The switcher is navigation support, not an authorization boundary. The backend validates workspace availability, active organisation membership or platform authority, and must continue to enforce permissions and resource scope on every protected API operation. The App retains exactly three workspace context types: `individual`, `organization` and `platform`; Marketplace participation does not create a fourth App context.
+
+
+### Permission-aware Platform Administration navigation
+
+Platform Administration navigation consumes the backend-resolved `platformPermissions` from `/auth/me`; it does not infer module access from platform role names. Overview summaries load organization and user directory data only when the corresponding read permission is present, and organization review actions are shown only with `platform.organizations.review`. The backend continues to enforce exact permission grants, role ceilings and purpose-bound sensitive-access grants. The App should not expose a module as implemented merely because its architecture has a placeholder route.
