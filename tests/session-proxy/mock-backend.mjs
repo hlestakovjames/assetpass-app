@@ -1,7 +1,7 @@
 import http from "node:http";
 
 const sessions = {
-  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, selectedWorkspace: null, delegatedPlatformTest: false, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
+  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, selectedWorkspace: null, delegatedPlatformTest: false, individualWorkspaceTest: false, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
   marketplace: { csrf: "marketplace-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, profile: null },
 };
 
@@ -31,6 +31,9 @@ function cookieHeaders(session, refreshToken = session.refresh, clear = false) {
 
 function userIdentity(key) {
   const availableWorkspaces = [];
+  if (key === "app" && sessions.app.individualWorkspaceTest) {
+    availableWorkspaces.push({ type: "individual", id: "app-individual-1", label: "Individual workspace", href: "/individual/overview" });
+  }
   if (key === "app" && organizationInvitationStatus === "active") {
     availableWorkspaces.push({
       type: "organization",
@@ -57,7 +60,7 @@ function userIdentity(key) {
     organizations: [],
     availableWorkspaces,
     defaultWorkspace: sessions[key].selectedWorkspace ?? availableWorkspaces[0] ?? null,
-    selectedWorkspace: sessions[key].selectedWorkspace ?? (key === "app" && sessions.app.delegatedPlatformTest ? availableWorkspaces.find((workspace) => workspace.type === "platform") ?? null : null),
+    selectedWorkspace: sessions[key].selectedWorkspace ?? (key === "app" && sessions.app.delegatedPlatformTest ? availableWorkspaces.find((workspace) => workspace.type === "platform") ?? null : key === "app" && sessions.app.individualWorkspaceTest ? availableWorkspaces.find((workspace) => workspace.type === "individual") ?? null : null),
   };
 }
 async function readBody(request) { let body = ""; for await (const chunk of request) body += chunk; return body ? JSON.parse(body) : {}; }
@@ -93,6 +96,7 @@ const server = http.createServer(async (request, response) => {
   if (url.pathname === "/api/v1/auth/login" && request.method === "POST") {
     const loginBody = await readBody(request);
     session.delegatedPlatformTest = key === "app" && loginBody.email === "delegated-platform-test@example.test";
+    session.individualWorkspaceTest = key === "app" && loginBody.email === "individual-workspace-test@example.test";
     session.selectedWorkspace = null;
     session.generation = 1;
     session.refresh = key + "-refresh-" + session.generation;
