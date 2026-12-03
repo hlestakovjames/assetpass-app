@@ -15,7 +15,8 @@ export function PlatformOverview() {
 
   const platformPermissions = user?.platformPermissions ?? [];
   const canReadOrganizations = platformPermissions.includes("platform.organizations.read");
-  const canReviewOrganizations = platformPermissions.includes("platform.organizations.review");
+  const canReviewOrganizations =
+    canReadOrganizations && platformPermissions.includes("platform.organizations.review");
   const canReadUsers = platformPermissions.includes("platform.users.read");
   const canReadRoles = platformPermissions.includes("platform.roles.read");
 
