@@ -1,7 +1,7 @@
 import http from "node:http";
 
 const sessions = {
-  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, selectedWorkspace: null, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
+  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, selectedWorkspace: null, delegatedPlatformTest: false, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
   marketplace: { csrf: "marketplace-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, profile: null },
 };
 
@@ -39,7 +39,7 @@ function userIdentity(key) {
       href: "/organization/app-org-1",
     });
   }
-  if (successionAccepted && key === "app") {
+  if ((successionAccepted || sessions.app.delegatedPlatformTest) && key === "app") {
     availableWorkspaces.unshift({
       type: "platform",
       label: "Platform administration",
@@ -52,12 +52,12 @@ function userIdentity(key) {
     email: "session-test@example.test",
     status: "active",
     profile: key === "app" ? sessions.app.profile : null,
-    platformRoles: successionAccepted && key === "app" ? ["Global Administrator"] : [],
-    platformPermissions: successionAccepted && key === "app" ? ["platform.overview.view"] : [],
+    platformRoles: key === "app" && sessions.app.delegatedPlatformTest ? ["Central Platform Administrator"] : successionAccepted && key === "app" ? ["Global Administrator"] : [],
+    platformPermissions: (successionAccepted || sessions.app.delegatedPlatformTest) && key === "app" ? ["platform.overview.view"] : [],
     organizations: [],
     availableWorkspaces,
     defaultWorkspace: sessions[key].selectedWorkspace ?? availableWorkspaces[0] ?? null,
-    selectedWorkspace: sessions[key].selectedWorkspace ?? null,
+    selectedWorkspace: sessions[key].selectedWorkspace ?? (key === "app" && sessions.app.delegatedPlatformTest ? availableWorkspaces.find((workspace) => workspace.type === "platform") ?? null : null),
   };
 }
 async function readBody(request) { let body = ""; for await (const chunk of request) body += chunk; return body ? JSON.parse(body) : {}; }
@@ -91,6 +91,8 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (url.pathname === "/api/v1/auth/login" && request.method === "POST") {
+    const loginBody = await readBody(request);
+    session.delegatedPlatformTest = key === "app" && loginBody.email === "delegated-platform-test@example.test";
     session.selectedWorkspace = null;
     session.generation = 1;
     session.refresh = key + "-refresh-" + session.generation;
