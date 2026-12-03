@@ -6,6 +6,7 @@ import Link from "next/link";
 import { organizationApi, type OrganizationWorkspace } from "@/features/organizations/organization-api";
 import { MobileWorkspaceNavigation } from "@/components/shared/mobile-workspace-navigation";
 import { AssetPassBrand } from "@/components/shared/assetpass-brand";
+import { WorkspaceContextSwitcher } from "@/components/shared/workspace-context-switcher";
 import { OrganizationMarketplaceManagement } from "@/components/organization/organization-marketplace-management";
 import { OrganizationDepartmentsManagement } from "@/components/organization/organization-departments-management";
 import { OrganizationGovernanceSuccessionManagement } from "@/components/organization/organization-governance-succession-management";
@@ -33,7 +34,7 @@ export function OrganizationWorkspaceDashboard({ organizationId }: { organizatio
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-5"><div className="flex items-center gap-3"><MobileWorkspaceNavigation workspaceLabel="Organization workspace" links={[{ href: "/organization/overview", label: "All organizations" }]} /><AssetPassBrand href="/organization/overview" /></div><Link href="/organization/overview" className="hidden text-sm font-medium text-slate-600 hover:text-slate-950 sm:inline">All organizations</Link></div></header>
+      <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-5"><div className="flex items-center gap-3"><MobileWorkspaceNavigation workspaceLabel="Organization workspace" links={[{ href: "/organization/overview", label: "All organizations" }]} /><AssetPassBrand href="/organization/overview" /></div><WorkspaceContextSwitcher /></div></header>
       <div className="mx-auto max-w-6xl px-5 py-10">
         {status !== "loading" && status !== "authenticated" ? <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">Sign in to open this organization workspace.</div> : loading ? <p className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Verifying organization workspace access…</p> : error ? <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6"><h1 className="font-semibold text-rose-900">Workspace unavailable</h1><p className="mt-2 text-sm text-rose-800">{error}</p><Link href="/organization/overview" className="mt-4 inline-block text-sm font-semibold underline">Return to your organizations</Link></div> : workspace && (
           <>
@@ -42,7 +43,7 @@ export function OrganizationWorkspaceDashboard({ organizationId }: { organizatio
             <p className="mt-2 text-sm text-slate-600">{workspace.organization.category}{workspace.organization.city ? ` · ${workspace.organization.city}` : ""}{workspace.organization.county ? `, ${workspace.organization.county}` : ""}</p>
             <div className="mt-6 flex flex-wrap gap-2">{workspace.governancePosition === "founding_owner" && <span className="rounded-full bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-800">Founding Owner · Governance</span>}{workspace.roles.map((role) => <span key={role.key} className="rounded-full bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800">{role.name}</span>)}</div>
             <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              <Link href={`/organization/${organizationId}/members`} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-teal-300"><p className="text-sm font-semibold">Members & access</p><p className="mt-2 text-sm leading-6 text-slate-500">Invite existing AssetPass users, review pending invitations and manage organization roles.</p><span className="mt-5 inline-block text-sm font-semibold text-teal-700">Manage members →</span></Link>
+              {workspace.permissions.includes("organization.members.read") && <Link href={`/organization/${organizationId}/members`} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-teal-300"><p className="text-sm font-semibold">Members & access</p><p className="mt-2 text-sm leading-6 text-slate-500">View organization members and, where separately permitted, manage invitations and roles.</p><span className="mt-5 inline-block text-sm font-semibold text-teal-700">View members →</span></Link>}
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6"><p className="text-sm font-semibold">Asset register</p><p className="mt-2 text-sm leading-6 text-slate-500">Organization asset registration and QR identity workflows will be connected in the asset module phase.</p><span className="mt-5 inline-block text-xs font-semibold text-slate-400">Not yet connected</span></div>
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6"><p className="text-sm font-semibold">Lifecycle operations</p><p className="mt-2 text-sm leading-6 text-slate-500">Maintenance, custody, transfers and disposal will use the organization context and permission model.</p><span className="mt-5 inline-block text-xs font-semibold text-slate-400">Not yet connected</span></div>
             </div>
@@ -60,7 +61,7 @@ export function OrganizationWorkspaceDashboard({ organizationId }: { organizatio
               />
             )}
             <OrganizationDepartmentsManagement organizationId={organizationId} permissions={workspace.permissions} />
-            {(workspace.governancePosition === "founding_owner" || workspace.roles.some((role) => role.key === "asset_manager")) && (
+            {(workspace.permissions.includes("organization.governance.manage") || workspace.permissions.includes("organization.governance.read")) && (
               <OrganizationGovernanceSuccessionManagement
                 organizationId={organizationId}
                 governancePosition={workspace.governancePosition}

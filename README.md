@@ -159,3 +159,20 @@ App CI and Vercel preview checks passed for the current feature branch. The capa
 ## Global User Management and account activation
 
 The Global User Management page is a read-only directory for account identity, email-verification state and account status. It no longer exposes an Approve/Reject registration queue or presents internal approval as a sign-in prerequisite. New registrations become active after mandatory email verification; the platform user-directory API has no generic account-approval endpoint. Existing unverified accounts are shown separately and retain their existing access pending a deliberate impact review. Platform role candidates must be active and have a verified email; organisation application review and membership remain separate workflows.
+
+
+## Shared workspace context switching
+
+The Individual, Organisation and Platform Administration workspace shells expose one shared context switcher. It lists only the workspaces returned for the authenticated identity and changes context by calling `POST /api/v1/workspaces/context/select` through the authenticated same-origin API client. The client refreshes `/auth/me` after the backend confirms the selection, then navigates to the selected workspace. Failed selections leave the current route and context unchanged.
+
+The switcher is navigation support, not an authorization boundary. The backend validates workspace availability, active organisation membership or platform authority, and must continue to enforce permissions and resource scope on every protected API operation. The App retains exactly three workspace context types: `individual`, `organization` and `platform`; Marketplace participation does not create a fourth App context.
+
+
+### Permission-aware Platform Administration navigation
+
+Platform Administration navigation consumes the backend-resolved `platformPermissions` from `/auth/me`; it does not infer module access from platform role names. Overview summaries load organization and user directory data only when the corresponding read permission is present, and organization review actions are shown only with `platform.organizations.review`. The backend continues to enforce exact permission grants, role ceilings and purpose-bound sensitive-access grants. The App should not expose a module as implemented merely because its architecture has a placeholder route.
+
+
+### Selected-context route enforcement
+
+The Individual and Platform Administration route guards require the corresponding context to be selected for the current authenticated session. Organisation detail routes additionally require the selected organisation ID to match the route ID and that organisation to remain in the backend-resolved available workspace list. The organisation overview remains a membership-discovery page; opening an organisation first selects its exact context through the backend. Mobile cross-workspace navigation also selects the matching available context before routing. These client guards improve navigation consistency only; backend membership, permission and resource-scope checks remain mandatory.

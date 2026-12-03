@@ -48,3 +48,24 @@ Each workspace owns its layout and route entry points. Route folders may remain 
 - `IndividualWorkspaceGuard` is a client navigation guard only. The backend must enforce active workspace state on every personal workspace API; the existing personal asset registration/list endpoints use a server-side active-workspace guard.
 - The auth client may refresh the resolved identity after workspace lifecycle commands, but it must not own or infer workspace activation state.
 - A directory placeholder indicates an architectural location only. It does not mean the module is implemented.
+
+
+## Shared workspace context control
+
+`components/shared/workspace-context-switcher.tsx` is the common workspace-context control used by the Individual, Organisation and Platform Administration shells. It renders only the authenticated identity's backend-resolved `availableWorkspaces`. A selection is persisted through the existing `selectWorkspaceContext` API workflow, which calls the backend context-selection endpoint and refreshes the resolved identity before navigation.
+
+Do not infer access from a role label, a route, or a hidden navigation item. Backend context selection and resource-level permission checks remain authoritative. Organisation access remains scoped to the selected organisation and its effective membership permissions. The context enum remains exactly `platform`, `individual` and `organization`; Marketplace is a separate application/domain, not a fourth App workspace.
+
+
+### Permission-aware workspace navigation
+
+Platform Administration navigation is filtered by the effective `platformPermissions` returned by the backend identity response. Menu visibility is not authorization: API calls remain subject to the backend's exact permission grant, per-role ceiling and sensitive-access checks. Organization operations must use the permission list resolved for the selected organization; platform permissions must never be reused as organization permissions. A role label alone is never sufficient to expose an action.
+
+
+### Selected-context route enforcement
+
+- Individual and Platform Administration route guards require the corresponding backend-selected session context.
+- Organisation detail routes require an available active organisation workspace and a selected organisation context whose ID matches the route.
+- `/organization/overview` remains a membership-discovery page; opening a specific organisation persists that exact context before navigation.
+- Mobile cross-workspace links use the existing backend context-selection workflow before navigating to a different available context.
+- Route guards are client-side navigation controls only. Backend authorization remains authoritative for every resource and operation.

@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { OrganizationWorkspaceDashboard } from "@/components/organization/organization-workspace-dashboard";
 
+// The organization workspace is session- and membership-scoped at request time.
+export const instant = false;
+
 async function WorkspacePageContent({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
   return <OrganizationWorkspaceDashboard organizationId={organizationId} />;

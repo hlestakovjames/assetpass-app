@@ -1,7 +1,7 @@
 import http from "node:http";
 
 const sessions = {
-  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
+  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, selectedWorkspace: null, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
   marketplace: { csrf: "marketplace-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, profile: null },
 };
 
@@ -30,6 +30,22 @@ function cookieHeaders(session, refreshToken = session.refresh, clear = false) {
 }
 
 function userIdentity(key) {
+  const availableWorkspaces = [];
+  if (key === "app" && organizationInvitationStatus === "active") {
+    availableWorkspaces.push({
+      type: "organization",
+      id: "app-org-1",
+      label: "App Test Organization",
+      href: "/organization/app-org-1",
+    });
+  }
+  if (successionAccepted && key === "app") {
+    availableWorkspaces.unshift({
+      type: "platform",
+      label: "Platform administration",
+      href: "/platform/overview",
+    });
+  }
   return {
     id: "shared-session-test-user",
     fullName: [sessions.app.profile.firstName, sessions.app.profile.middleName, sessions.app.profile.lastName].filter(Boolean).join(" "),
@@ -39,12 +55,9 @@ function userIdentity(key) {
     platformRoles: successionAccepted && key === "app" ? ["Global Administrator"] : [],
     platformPermissions: successionAccepted && key === "app" ? ["platform.overview.view"] : [],
     organizations: [],
-    availableWorkspaces: successionAccepted && key === "app"
-      ? [{ type: "platform", label: "Platform administration", href: "/platform/overview" }]
-      : [],
-    defaultWorkspace: successionAccepted && key === "app"
-      ? { type: "platform", label: "Platform administration", href: "/platform/overview" }
-      : null,
+    availableWorkspaces,
+    defaultWorkspace: sessions[key].selectedWorkspace ?? availableWorkspaces[0] ?? null,
+    selectedWorkspace: sessions[key].selectedWorkspace ?? null,
   };
 }
 async function readBody(request) { let body = ""; for await (const chunk of request) body += chunk; return body ? JSON.parse(body) : {}; }
@@ -78,6 +91,7 @@ const server = http.createServer(async (request, response) => {
   }
 
   if (url.pathname === "/api/v1/auth/login" && request.method === "POST") {
+    session.selectedWorkspace = null;
     session.generation = 1;
     session.refresh = key + "-refresh-" + session.generation;
     session.access = key + "-access-" + session.generation;
@@ -158,6 +172,21 @@ const server = http.createServer(async (request, response) => {
       status: "completed",
       currentGlobalAdministratorUserId: "shared-session-test-user"
     });
+  }
+
+  if (url.pathname === "/api/v1/workspaces/context/select" && request.method === "POST") {
+    if (!authorized(request, session)
+      || request.headers["x-csrf-token"] !== session.csrf) {
+      return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    }
+    const body = await readBody(request);
+    const selected = userIdentity(key).availableWorkspaces.find((workspace) =>
+      workspace.type === body.contextType &&
+      (workspace.type === "platform" || workspace.id === body.contextId),
+    );
+    if (!selected) return sendJson(response, 403, { message: "This workspace is not available to the test identity." });
+    session.selectedWorkspace = selected;
+    return sendJson(response, 200, { selectedWorkspace: selected });
   }
 
   if (url.pathname === "/api/v1/organizations/mine" && request.method === "GET") {

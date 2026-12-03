@@ -82,8 +82,15 @@ function AccountContextPage() {
     setBusy(true);
     setError("");
     try {
-      await activateIndividualWorkspace();
-      router.push("/individual/overview");
+      const refreshedUser = await activateIndividualWorkspace();
+      const individualWorkspace = refreshedUser.availableWorkspaces.find(
+        (workspace) => workspace.type === "individual",
+      );
+      if (!individualWorkspace) {
+        throw new Error("Individual Workspace activation succeeded, but the workspace is not yet available to this account.");
+      }
+      await selectWorkspaceContext(individualWorkspace);
+      router.push(individualWorkspace.href);
     } catch (cause) {
       setError(
         cause instanceof Error

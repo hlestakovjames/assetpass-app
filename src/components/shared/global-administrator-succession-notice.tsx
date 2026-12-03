@@ -7,6 +7,7 @@ import {
   platformGovernanceApi,
   type GlobalAdministratorSuccessionInvitation,
 } from "@/features/platform/platform-governance-api";
+import { selectWorkspaceContext } from "@/features/authentication/auth-client";
 
 export function GlobalAdministratorSuccessionNotice() {
   const { status, user, refreshIdentity } = useAuth();
@@ -48,8 +49,15 @@ export function GlobalAdministratorSuccessionNotice() {
     try {
       await platformGovernanceApi.acceptSuccessionInvitation(invitation.id);
       setInvitations((current) => current.filter((item) => item.id !== invitation.id));
-      await refreshIdentity();
-      router.push("/platform/overview");
+      const refreshedUser = await refreshIdentity();
+      const platformWorkspace = refreshedUser.availableWorkspaces.find(
+        (workspace) => workspace.type === "platform",
+      );
+      if (!platformWorkspace) {
+        throw new Error("Platform authority was accepted, but no Platform Administration workspace is available.");
+      }
+      await selectWorkspaceContext(platformWorkspace);
+      router.push(platformWorkspace.href);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The succession invitation could not be accepted.");
     } finally {
