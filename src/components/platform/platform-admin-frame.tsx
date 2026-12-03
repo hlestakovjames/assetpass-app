@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/features/authentication/auth-provider";
 import { AssetPassBrand } from "@/components/shared/assetpass-brand";
@@ -20,7 +19,6 @@ export function PlatformAdminFrame({
   const { user, logout } = useAuth();
   const platformPermissions = user?.platformPermissions ?? [];
   const router = useRouter();
-  const pathname = usePathname();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
