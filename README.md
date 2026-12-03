@@ -212,3 +212,5 @@ Navigation entries have explicit readiness:
 Organisation navigation is scoped to the selected organisation and uses the permission list returned for that organisation. Platform navigation continues to use backend-resolved `platformPermissions`, never role names. The App retains only three workspace contexts; Marketplace remains a separate application.
 
 The route catalogue does not change the six-phase roadmap or advance implementation of future asset, lifecycle, analytics or Marketplace capabilities. See [Navigation Readiness Architecture](docs/navigation-readiness-architecture.md) for the route inventory, integration rules and acceptance criteria.
+
+The shared UI foundation also includes reusable page headings, panels, filter bars, form sections, status indicators, data tables, tabs and action menus in `src/components/shared/workspace-primitives.tsx`. These primitives are presentation-only and must be connected to real feature/API contracts when each capability is implemented.
