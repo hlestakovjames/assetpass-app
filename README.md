@@ -159,3 +159,10 @@ App CI and Vercel preview checks passed for the current feature branch. The capa
 ## Global User Management and account activation
 
 The Global User Management page is a read-only directory for account identity, email-verification state and account status. It no longer exposes an Approve/Reject registration queue or presents internal approval as a sign-in prerequisite. New registrations become active after mandatory email verification; the platform user-directory API has no generic account-approval endpoint. Existing unverified accounts are shown separately and retain their existing access pending a deliberate impact review. Platform role candidates must be active and have a verified email; organisation application review and membership remain separate workflows.
+
+
+## Shared workspace context switching
+
+The Individual, Organisation and Platform Administration workspace shells expose one shared context switcher. It lists only the workspaces returned for the authenticated identity and changes context by calling `POST /api/v1/workspaces/context/select` through the authenticated same-origin API client. The client refreshes `/auth/me` after the backend confirms the selection, then navigates to the selected workspace. Failed selections leave the current route and context unchanged.
+
+The switcher is navigation support, not an authorization boundary. The backend validates workspace availability, active organisation membership or platform authority, and must continue to enforce permissions and resource scope on every protected API operation. The App retains exactly three workspace context types: `individual`, `organization` and `platform`; Marketplace participation does not create a fourth App context.
