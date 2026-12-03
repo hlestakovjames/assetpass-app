@@ -86,3 +86,5 @@ The current API-backed Platform Administration pages are overview, organizations
 Organisation route templates are resolved with the selected organisation ID and use permissions returned by the organisation workspace API. Platform entries use backend-resolved effective platform permissions. The registry does not infer authority from role names and does not replace route guards or backend authorization.
 
 See [docs/navigation-readiness-architecture.md](../docs/navigation-readiness-architecture.md) for the complete route inventory and promotion criteria.
+
+Shared presentation primitives are available in `components/shared/workspace-primitives.tsx` for page headings, panels, filters, forms, tables, tabs, status indicators and action menus. They must remain domain-agnostic; feature modules own data loading and backend operations.
