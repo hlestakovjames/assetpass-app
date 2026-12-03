@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
+import { selectOrganizationContext } from "./select-organization-context.mjs";
 
 const origin = "http://app.localhost:3000";
 const browser = await chromium.launch({ headless: true });
@@ -14,6 +15,7 @@ try {
   await page.getByLabel("Password", { exact: true }).fill("test-only-password");
   await page.getByRole("button", { name: "Sign in to AssetPass" }).click();
   await page.waitForURL((url) => url.pathname !== "/login", { timeout: 15000 });
+  await selectOrganizationContext(page);
 
   await page.goto(origin + "/organization/app-org-1", { waitUntil: "domcontentloaded" });
   try {
