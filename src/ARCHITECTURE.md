@@ -48,3 +48,10 @@ Each workspace owns its layout and route entry points. Route folders may remain 
 - `IndividualWorkspaceGuard` is a client navigation guard only. The backend must enforce active workspace state on every personal workspace API; the existing personal asset registration/list endpoints use a server-side active-workspace guard.
 - The auth client may refresh the resolved identity after workspace lifecycle commands, but it must not own or infer workspace activation state.
 - A directory placeholder indicates an architectural location only. It does not mean the module is implemented.
+
+
+## Shared workspace context control
+
+`components/shared/workspace-context-switcher.tsx` is the common workspace-context control used by the Individual, Organisation and Platform Administration shells. It renders only the authenticated identity's backend-resolved `availableWorkspaces`. A selection is persisted through the existing `selectWorkspaceContext` API workflow, which calls the backend context-selection endpoint and refreshes the resolved identity before navigation.
+
+Do not infer access from a role label, a route, or a hidden navigation item. Backend context selection and resource-level permission checks remain authoritative. Organisation access remains scoped to the selected organisation and its effective membership permissions. The context enum remains exactly `platform`, `individual` and `organization`; Marketplace is a separate application/domain, not a fourth App workspace.
