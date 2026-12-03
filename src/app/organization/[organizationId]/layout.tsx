@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import { OrganizationWorkspaceShell } from "@/components/organization/organization-workspace-shell";
 import { OrganizationWorkspaceGuard } from "@/features/authentication/organization-workspace-guard";
 
-// Organization details are session- and membership-scoped at request time.
+// Organisation detail routes are scoped to the backend-selected organisation context.
 export const instant = false;
 
 export default async function OrganizationDetailLayout({
@@ -14,7 +15,9 @@ export default async function OrganizationDetailLayout({
   const { organizationId } = await params;
   return (
     <OrganizationWorkspaceGuard organizationId={organizationId}>
-      {children}
+      <OrganizationWorkspaceShell organizationId={organizationId}>
+        {children}
+      </OrganizationWorkspaceShell>
     </OrganizationWorkspaceGuard>
   );
 }
