@@ -166,17 +166,17 @@ jobs:
             exit 1
           }
 
-      - name: Verify Founding Owner succession invitation workflow
+      - name: Verify permission-scoped Platform Administration dashboard routes
         run: |
-          node tests/session-proxy/founding-owner-succession.mjs || {
+          node tests/session-proxy/platform-dashboard-permissions.mjs || {
             cat /tmp/assetpass-auth-mock.log || true
             cat /tmp/assetpass-app.log || true
             exit 1
           }
 
-      - name: Verify permission-scoped Platform Administration dashboard routes
+      - name: Verify Founding Owner succession invitation workflow
         run: |
-          node tests/session-proxy/platform-dashboard-permissions.mjs || {
+          node tests/session-proxy/founding-owner-succession.mjs || {
             cat /tmp/assetpass-auth-mock.log || true
             cat /tmp/assetpass-app.log || true
             exit 1
