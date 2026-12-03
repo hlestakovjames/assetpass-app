@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/features/authentication/auth-provider";
 import { AssetPassBrand } from "@/components/shared/assetpass-brand";
+import { WorkspaceContextSwitcher } from "@/components/shared/workspace-context-switcher";
 
 const navigation = [
   { href: "/platform/overview", label: "Overview", icon: "▦" },
@@ -117,6 +118,7 @@ export function PlatformAdminFrame({
                 <p className="truncate text-sm font-semibold text-slate-800">{title}</p>
               </div>
             </div>
+            <WorkspaceContextSwitcher />
             <div className="hidden min-w-0 text-right sm:block">
               <p className="max-w-[220px] truncate text-xs font-semibold text-slate-700">{user?.fullName ?? "Authenticated user"}</p>
               <p className="max-w-[220px] truncate text-xs text-slate-500">{user?.email ?? "AssetPass account"}</p>
