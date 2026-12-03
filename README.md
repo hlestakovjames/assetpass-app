@@ -214,3 +214,7 @@ Organisation navigation is scoped to the selected organisation and uses the perm
 The route catalogue does not change the six-phase roadmap or advance implementation of future asset, lifecycle, analytics or Marketplace capabilities. See [Navigation Readiness Architecture](docs/navigation-readiness-architecture.md) for the route inventory, integration rules and acceptance criteria.
 
 The shared UI foundation also includes reusable page headings, panels, filter bars, form sections, status indicators, data tables, tabs and action menus in `src/components/shared/workspace-primitives.tsx`. These primitives are presentation-only and must be connected to real feature/API contracts when each capability is implemented.
+
+## Browser CSRF recovery
+
+The browser authentication client coalesces concurrent CSRF bootstrap requests. If a state-changing request or refresh-token rotation receives the backend's exact `Invalid CSRF token.` rejection, the client re-reads the same-origin CSRF token and retries once. Other authorization failures are not retried. Backend Origin validation and cookie/header token equality remain mandatory; this client recovery does not weaken server-side CSRF enforcement.
