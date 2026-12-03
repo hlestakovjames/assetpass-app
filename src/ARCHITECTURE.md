@@ -55,3 +55,8 @@ Each workspace owns its layout and route entry points. Route folders may remain 
 `components/shared/workspace-context-switcher.tsx` is the common workspace-context control used by the Individual, Organisation and Platform Administration shells. It renders only the authenticated identity's backend-resolved `availableWorkspaces`. A selection is persisted through the existing `selectWorkspaceContext` API workflow, which calls the backend context-selection endpoint and refreshes the resolved identity before navigation.
 
 Do not infer access from a role label, a route, or a hidden navigation item. Backend context selection and resource-level permission checks remain authoritative. Organisation access remains scoped to the selected organisation and its effective membership permissions. The context enum remains exactly `platform`, `individual` and `organization`; Marketplace is a separate application/domain, not a fourth App workspace.
+
+
+### Permission-aware workspace navigation
+
+Platform Administration navigation is filtered by the effective `platformPermissions` returned by the backend identity response. Menu visibility is not authorization: API calls remain subject to the backend's exact permission grant, per-role ceiling and sensitive-access checks. Organization operations must use the permission list resolved for the selected organization; platform permissions must never be reused as organization permissions. A role label alone is never sufficient to expose an action.
