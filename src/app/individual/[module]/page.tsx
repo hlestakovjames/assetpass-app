@@ -1,5 +1,7 @@
 import { renderPendingWorkspaceModule } from "@/components/shared/workspace-module-pending-page";
 
+export const instant = false;
+
 export default async function IndividualModulePage({
   params,
 }: {
