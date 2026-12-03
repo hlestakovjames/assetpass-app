@@ -43,15 +43,15 @@ export function PlatformOverview() {
       );
     }
 
-    if (tasks.length === 0) {
-      setError("Your current platform permissions do not include access to organization or user directory summaries.");
-      setLoading(false);
-    } else {
+    if (tasks.length > 0) {
       Promise.all(tasks).finally(() => { if (active) setLoading(false); });
     }
 
     return () => { active = false; };
   }, [canReadOrganizations, canReadUsers]);
+
+  const hasSummaryPermissions = canReadOrganizations || canReadUsers;
+  const isLoading = hasSummaryPermissions && loading;
 
   const metrics = [
     ...(canReadOrganizations ? [
@@ -68,13 +68,13 @@ export function PlatformOverview() {
     <PlatformAdminFrame title="Platform overview" description="A permission-scoped summary of the platform information available to your current appointment. Directory records remain subject to their separate purpose-bound access controls.">
       {error && <div className="mb-5"><ErrorNotice message={error} /></div>}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map((metric) => <Link key={metric.label} href={metric.href} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-teal-300"><p className="text-sm font-medium text-slate-500">{metric.label}</p><p className="mt-3 text-4xl font-semibold tracking-tight">{loading ? "—" : metric.value}</p><p className="mt-2 text-xs text-slate-500">{metric.detail}</p></Link>)}
-        {!metrics.length && !loading && <DataPanel><p className="text-sm text-slate-600">No directory summaries are assigned to this account. Your available platform modules are shown in the navigation.</p></DataPanel>}
+        {metrics.map((metric) => <Link key={metric.label} href={metric.href} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-teal-300"><p className="text-sm font-medium text-slate-500">{metric.label}</p><p className="mt-3 text-4xl font-semibold tracking-tight">{isLoading ? "—" : metric.value}</p><p className="mt-2 text-xs text-slate-500">{metric.detail}</p></Link>)}
+        {!metrics.length && !hasSummaryPermissions && <DataPanel><p className="text-sm text-slate-600">No directory summaries are assigned to this account. Your available platform modules are shown in the navigation.</p></DataPanel>}
       </div>
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         {canReadOrganizations && <DataPanel>
           <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Recent organization registrations</h2><p className="mt-1 text-sm text-slate-500">Latest records submitted to the platform</p></div><Link href="/platform/organizations" className="text-sm font-semibold text-teal-700 hover:underline">View all</Link></div>
-          {loading ? <p className="py-8 text-sm text-slate-500">Loading…</p> : organizations.length === 0 ? <p className="py-8 text-sm text-slate-500">No organization registrations available.</p> : <div className="mt-4 divide-y divide-slate-100">{organizations.slice(0, 5).map((organization) => <div key={organization.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-semibold">{organization.displayName}</p><p className="mt-1 text-xs text-slate-500">{organization.category} · {new Date(organization.createdAt).toLocaleDateString()}</p></div><span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold capitalize text-slate-600">{organization.status.replaceAll("_", " ")}</span></div>)}</div>}
+          {isLoading ? <p className="py-8 text-sm text-slate-500">Loading…</p> : organizations.length === 0 ? <p className="py-8 text-sm text-slate-500">No organization registrations available.</p> : <div className="mt-4 divide-y divide-slate-100">{organizations.slice(0, 5).map((organization) => <div key={organization.id} className="flex items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-semibold">{organization.displayName}</p><p className="mt-1 text-xs text-slate-500">{organization.category} · {new Date(organization.createdAt).toLocaleDateString()}</p></div><span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold capitalize text-slate-600">{organization.status.replaceAll("_", " ")}</span></div>)}</div>}
         </DataPanel>}
         <DataPanel>
           <div><h2 className="text-lg font-semibold">Available administration modules</h2><p className="mt-1 text-sm text-slate-500">Only modules supported by your effective platform permission grants are linked here.</p></div>
