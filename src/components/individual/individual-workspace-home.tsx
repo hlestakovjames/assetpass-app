@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useAuth } from "@/features/authentication/auth-provider";
 
 export function IndividualWorkspaceHome() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
 
   return (
     <div className="text-slate-900">
