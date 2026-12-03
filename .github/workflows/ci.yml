@@ -126,6 +126,14 @@ jobs:
             exit 1
           }
 
+      - name: Verify Individual workspace navigation readiness
+        run: |
+          node tests/session-proxy/workspace-navigation-readiness.mjs || {
+            cat /tmp/assetpass-auth-mock.log || true
+            cat /tmp/assetpass-app.log || true
+            exit 1
+          }
+
       - name: Verify in-app organization invitation workflow
         run: |
           node tests/session-proxy/organization-invitations.mjs || {
