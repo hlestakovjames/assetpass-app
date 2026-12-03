@@ -159,3 +159,12 @@ App CI and Vercel preview checks passed for the current feature branch. The capa
 ## Global User Management and account activation
 
 The Global User Management page is a read-only directory for account identity, email-verification state and account status. It no longer exposes an Approve/Reject registration queue or presents internal approval as a sign-in prerequisite. New registrations become active after mandatory email verification; the platform user-directory API has no generic account-approval endpoint. Existing unverified accounts are shown separately and retain their existing access pending a deliberate impact review. Platform role candidates must be active and have a verified email; organisation application review and membership remain separate workflows.
+
+
+## Marketplace Administrator management — Part 4/5 integration in development
+
+The Platform Administration **Roles & permissions** workspace now includes a separate Marketplace Administrator management surface. The Global Administrator can select an eligible active, email-verified account, assign an explicit subset of Marketplace-scoped permissions, replace that permission set with a reason, and revoke the appointment with a reason.
+
+This is not a Platform Role. Marketplace Administrator appointments do not grant App administration, platform governance, organisation governance, seller authority, legal ownership or asset custody. The App uses the same-origin authenticated API BFF; the backend remains authoritative for Global Administrator status, permission scope, eligibility, CSRF and audit records.
+
+The App integration depends on backend [PR #56](https://github.com/hlestakovjames/assetpass-backend/pull/56), stacked on backend Part 3 [PR #53](https://github.com/hlestakovjames/assetpass-backend/pull/53). This branch is not merged or deployed. CI and integration verification are pending.
