@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ACCOUNT_CENTER_URL } from "@/config/account-center";
 import { useRouter } from "next/navigation";
 import { AuthGuard } from "@/features/authentication/auth-guard";
 import { useAuth } from "@/features/authentication/auth-provider";
@@ -182,18 +183,12 @@ function AccountContextPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/account/profile"
+            <a
+              href={ACCOUNT_CENTER_URL}
               className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
             >
-              Edit profile
-            </Link>
-            <Link
-              href="/account/security"
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
-            >
-              Account security
-            </Link>
+              My Account
+            </a>
             <button
               type="button"
               onClick={handleLogout}

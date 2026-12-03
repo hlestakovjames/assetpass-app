@@ -8,7 +8,7 @@
 
 This repository owns the authenticated application experience:
 - Sign-in, registration, email verification and account recovery UI.
-- Authenticated account and context experience.
+- Authenticated account and context experience, including a My Account link to the standalone Account Center.
 - Optional Individual Workspace.
 - Organisation Workspaces and membership/asset workflows.
 - Platform Administration Workspace.
@@ -28,8 +28,8 @@ Both individual and organization registrations use the same central AssetPass id
 | Route group | Responsibility | Current status |
 |---|---|---|
 | `/(auth)` | Login, registration, email verification, forgot-password and reset-password | Shared backend authentication; mandatory email-verification activation implemented in the Phase 1 feature branch, with CI/browser validation pending |
-| `/account` | Account home, available contexts and Individual Workspace activation | API-backed account/context landing, workspace controls and Account security entry point |
-| `/account/security` | Signed-in password change | Verifies current password; revokes sessions and requires fresh sign-in |
+| `/account` | Account home, available contexts and Individual Workspace activation | API-backed account/context landing and workspace controls; links central identity settings to Account Center |
+| `/account/profile`, `/account/security` | Legacy central profile/security routes | Redirect to the standalone Account Center; App no longer owns duplicate central profile or password editors |
 | `/individual` | Individual workspace and asset experience | Early route/component foundation |
 | `/organization` | Organisation workspace, members and assets | Some API-backed and some demo/placeholder areas |
 | `/platform` | Platform Administration Workspace | Existing console foundation with placeholder module routes |
@@ -71,9 +71,10 @@ Configure the same-origin API proxy in a local `.env.local` file:
 ```dotenv
 ASSET_PASS_BACKEND_ORIGIN=http://localhost:3001
 ASSET_PASS_PUBLIC_ORIGIN=http://localhost:3000
+NEXT_PUBLIC_ASSETPASS_ACCOUNT_ORIGIN=https://account.assetpass.nexushubgroup.co.ke
 ```
 
-The browser calls `/api/v1/*` on the App origin. The Next.js BFF forwards requests to the backend and preserves the host-only authentication cookies. Do not set `NEXT_PUBLIC_API_BASE_URL` to the backend origin. In production, configure the two server-only variables to the exact deployed backend and App origins.
+The browser calls `/api/v1/*` on the App origin. The Next.js BFF forwards requests to the backend and preserves the host-only authentication cookies. `NEXT_PUBLIC_ASSETPASS_ACCOUNT_ORIGIN` points My Account links and legacy central profile/security redirects to the standalone Account Center. The proposed Account Center host is not publicly enabled until its separate hosting and DNS setup is completed. Do not set `NEXT_PUBLIC_API_BASE_URL` to the backend origin. In production, configure the two server-only variables to the exact deployed backend and App origins.
 
 Start the app:
 

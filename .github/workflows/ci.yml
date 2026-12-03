@@ -118,7 +118,7 @@ jobs:
             exit 1
           }
 
-      - name: Verify individual profile browser workflow
+      - name: Verify legacy central profile and security redirects
         run: |
           node tests/session-proxy/profile-editor.mjs || {
             cat /tmp/assetpass-auth-mock.log || true
