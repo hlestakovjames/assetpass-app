@@ -1,41 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/features/authentication/auth-provider";
 import { AssetPassBrand } from "@/components/shared/assetpass-brand";
 import { WorkspaceContextSwitcher } from "@/components/shared/workspace-context-switcher";
-
-const navigation = [
-  { href: "/platform/overview", label: "Overview", icon: "▦", permissions: ["platform.overview.view"] },
-  { href: "/platform/organizations", label: "Organizations", icon: "▤", permissions: ["platform.organizations.read"] },
-  { href: "/platform/registrations", label: "Registration reviews", icon: "✓", permissions: ["platform.organizations.read", "platform.organizations.review"] },
-  { href: "/platform/users", label: "Users", icon: "♙", permissions: ["platform.users.read"] },
-  { href: "/platform/roles-permissions", label: "Roles & permissions", icon: "⚿", permissions: ["platform.roles.read"] },
-];
-
-function NavigationLinks({ pathname, permissions, onNavigate }: { pathname: string; permissions: string[]; onNavigate?: () => void }) {
-  const availableNavigation = navigation.filter((item) => item.permissions.every((permission) => permissions.includes(permission)));
-  return (
-    <nav aria-label="Platform administration" className="space-y-1">
-      {availableNavigation.length === 0 ? (
-        <p className="rounded-xl bg-slate-50 px-3 py-4 text-xs leading-5 text-slate-500">
-          No platform modules are currently assigned to this account.
-        </p>
-      ) : availableNavigation.map((item) => {
-        const active = pathname === item.href || (item.href !== "/platform/overview" && pathname.startsWith(item.href + "/"));
-        return (
-          <Link key={item.href} href={item.href} onClick={onNavigate} aria-current={active ? "page" : undefined}
-            className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? "bg-teal-50 text-teal-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}>
-            <span aria-hidden="true" className="w-5 text-center text-base">{item.icon}</span>
-            <span>{item.label}</span>
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
+import { WorkspaceNavigation } from "@/components/shared/workspace-navigation";
 
 export function PlatformAdminFrame({
   title,
@@ -49,7 +19,6 @@ export function PlatformAdminFrame({
   const { user, logout } = useAuth();
   const platformPermissions = user?.platformPermissions ?? [];
   const router = useRouter();
-  const pathname = usePathname();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -76,7 +45,7 @@ export function PlatformAdminFrame({
           <p className="mt-1 text-sm font-semibold text-slate-800">Platform Administration</p>
         </div>
         <div className="flex-1 overflow-y-auto px-3 py-5">
-          <NavigationLinks pathname={pathname} permissions={platformPermissions} />
+          <WorkspaceNavigation workspace="platform" permissions={platformPermissions} />
         </div>
         <div className="border-t border-slate-100 p-4">
           <p className="truncate text-xs font-semibold text-slate-700">{user?.fullName ?? "Authenticated user"}</p>
@@ -101,7 +70,7 @@ export function PlatformAdminFrame({
               <p className="mt-1 text-sm font-semibold">Platform Administration</p>
             </div>
             <div className="flex-1 overflow-y-auto px-3 py-5">
-              <NavigationLinks pathname={pathname} permissions={platformPermissions} onNavigate={() => setMobileMenuOpen(false)} />
+              <WorkspaceNavigation workspace="platform" permissions={platformPermissions} onNavigate={() => setMobileMenuOpen(false)} compact />
             </div>
             <div className="border-t border-slate-100 p-4">
               <p className="truncate text-xs font-semibold text-slate-700">{user?.fullName ?? "Authenticated user"}</p>

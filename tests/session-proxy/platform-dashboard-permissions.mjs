@@ -25,6 +25,22 @@ try {
 
   await page.goto(origin + "/platform/overview", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Platform overview" }).waitFor();
+  await page.getByRole("link", { name: "Overview" }).waitFor();
+  assert.equal(
+    await page.getByRole("link", { name: "Users" }).count(),
+    0,
+    "platform navigation must hide implemented modules outside the backend-resolved permission set",
+  );
+  await page.getByText("Global asset analytics", { exact: true }).waitFor();
+
+  await page.goto(origin + "/platform/asset-analytics", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Global asset analytics" }).first().waitFor();
+  await page.getByText("Integration pending", { exact: true }).waitFor();
+  assert.equal(
+    platformApiRequests.some((url) => url.endsWith("/api/v1/platform/asset-analytics")),
+    false,
+    "reserved platform destinations must not issue speculative API requests",
+  );
 
   await page.goto(origin + "/platform/users", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "This module is not available" }).waitFor();
@@ -35,8 +51,12 @@ try {
   );
 
   await page.goto(origin + "/platform/security", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Sensitive access requests" }).first().waitFor();
+  await page.getByText("Integration pending", { exact: true }).waitFor();
+  assert.equal(await page.getByText("Demo environment").count(), 0, "reserved module route must not render the legacy demo console");
+
+  await page.goto(origin + "/platform/not-a-real-module", { waitUntil: "domcontentloaded" });
   await page.getByText("This page could not be found.", { exact: false }).waitFor();
-  assert.equal(await page.getByText("Demo environment").count(), 0, "unimplemented module route must not render the legacy demo console");
 
   await page.goto(origin + "/platform/overview", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Platform overview" }).waitFor();

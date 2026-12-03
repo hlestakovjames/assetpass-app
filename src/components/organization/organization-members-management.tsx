@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { organizationApi, type OrganizationMember, type OrganizationPermission, type OrganizationRoleDefinition, type OrganizationWorkspace, type OrganizationMembershipHistory } from "@/features/organizations/organization-api";
 import { useAuth } from "@/features/authentication/auth-provider";
 
@@ -198,8 +197,7 @@ export function OrganizationMembersManagement({ organizationId }: { organization
   const canManageRoles = Boolean(workspace?.permissions.includes("organization.roles.permissions.manage"));
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5"><Link href="/organization/overview" className="text-lg font-bold">Asset<span className="text-teal-600">Pass</span></Link><Link href={`/organization/${organizationId}`} className="text-sm font-medium text-slate-600 hover:text-slate-950">Back to workspace</Link></div></header>
+    <div className="text-slate-900">
       <div className="mx-auto max-w-6xl px-5 py-10">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-700">Organization administration</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Members & access</h1>
@@ -346,6 +344,6 @@ export function OrganizationMembersManagement({ organizationId }: { organization
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }

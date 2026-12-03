@@ -194,8 +194,23 @@ Implemented route surfaces in this increment:
 
 A route-level permission boundary prevents unauthorized child screens from mounting and issuing their data requests when a user opens a URL directly. The backend remains the actual security boundary and must enforce the same permissions, role ceilings, purpose-bound grants, CSRF and resource scope for every API operation. The route boundary is a navigation/data-loading safeguard, not a replacement for server authorization.
 
-The retired legacy 28-entry demo console is no longer the fallback for arbitrary `/platform/:module` URLs. Unimplemented module slugs return not-found rather than rendering sample organizations, local-only review actions or fabricated notifications. Their architectural placeholders are not live capabilities. The Platform Administration layout no longer mounts the organization demo-data provider.
+The retired legacy 28-entry demo console is no longer the fallback for arbitrary `/platform/:module` URLs. Known reserved module slugs render static integration-pending destinations; unknown slugs return not-found. No sample organizations, local-only review actions or fabricated notifications are rendered. Architectural placeholders are not live capabilities. The Platform Administration layout no longer mounts the organization demo-data provider.
 
 This is an incremental consolidation, not completion of the full target Global Administrator architecture. Global asset analytics, lifecycle, ownership/succession management screens, security, audit, compliance, integrations, operations, commercial settings, support and Marketplace operational modules remain planned or separately implemented only when their backend contracts and permission controls are ready. Marketplace Administrator appointment management remains a separate control-plane feature and must not be conflated with the Marketplace operational dashboard.
 
 Validation passed on App CI run [47172693596](https://github.com/hlestakovjames/assetpass-app/actions/runs/47172693596): `npm run lint`, `npm run build`, and the complete browser-session suite including `node tests/session-proxy/platform-dashboard-permissions.mjs`. No backend permission grants, role assignments, database schema, production data, environment variables or deployments are changed by this frontend increment.
+
+## App-wide navigation readiness
+
+The Individual, Organisation and Platform workspaces now share a central product navigation registry at `src/config/workspace-navigation.ts`. The registry reserves the complete destination structure before each domain feature is delivered. The Individual and Organisation workspaces use a responsive desktop sidebar and mobile navigation drawer; Platform Administration uses the same registry in its existing responsive shell.
+
+Navigation entries have explicit readiness:
+- **Implemented** destinations link to existing functionality and are shown only when their effective permission requirements are satisfied.
+- **Planned** destinations are visible as non-interactive entries and their reserved routes show an integration-pending page. These pages do not fabricate records, expose pretend actions or call non-existent APIs.
+- **Unauthorized** implemented destinations remain hidden and are blocked by the existing route boundary/guard; backend authorization remains authoritative.
+
+Organisation navigation is scoped to the selected organisation and uses the permission list returned for that organisation. Platform navigation continues to use backend-resolved `platformPermissions`, never role names. The App retains only three workspace contexts; Marketplace remains a separate application.
+
+The route catalogue does not change the six-phase roadmap or advance implementation of future asset, lifecycle, analytics or Marketplace capabilities. See [Navigation Readiness Architecture](docs/navigation-readiness-architecture.md) for the route inventory, integration rules and acceptance criteria.
+
+The shared UI foundation also includes reusable page headings, panels, filter bars, form sections, status indicators, data tables, tabs and action menus in `src/components/shared/workspace-primitives.tsx`. These primitives are presentation-only and must be connected to real feature/API contracts when each capability is implemented.

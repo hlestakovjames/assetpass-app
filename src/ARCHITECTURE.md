@@ -75,6 +75,16 @@ Platform Administration navigation is filtered by the effective `platformPermiss
 
 The active Platform Administration route set is composed from explicit page routes and the shared `PlatformPermissionBoundary`. Each implemented page declares the exact effective permission keys required to mount its child screen. The boundary reads the backend-resolved identity permissions and prevents unauthorized child data-loading effects from running on direct navigation. The permission-filtered navigation and route boundary are both client-side usability controls; every backend endpoint remains responsible for authorization, role ceilings, purpose-bound sensitive access, CSRF and resource scope.
 
-The platform layout requires authenticated identity and the selected `platform` workspace context. It does not mount organization demo state. The catch-all `/platform/[module]` route deliberately returns not-found so a planned slug cannot fall through to the retired sample-data console. Add a concrete route only after its API, permission contract, acceptance criteria and tests exist.
+The platform layout requires authenticated identity and the selected `platform` workspace context. It does not mount organization demo state. The catch-all `/platform/[module]` route resolves only known reserved module slugs to static integration-pending destinations; unknown slugs return not-found. No planned slug may fall through to the retired sample-data console. Promote a reserved route to a live feature only after its API, permission contract, acceptance criteria and tests exist.
 
 The current API-backed Platform Administration pages are overview, organizations, registrations, users and roles/permissions. The effective permission requirements are recorded in the App README and the cross-repository Platform Administration architecture. The target eight responsibility domains and their future submodules remain architecture, not a statement that every module is live.
+
+## App-wide navigation readiness
+
+`config/workspace-navigation.ts` is the single route catalogue for Individual, Organisation and Platform Administration. Shared navigation components render the same registry on desktop and mobile. Entries are marked `implemented` or `pending`; pending destinations are non-interactive and render a static integration-pending page without fabricated data or speculative API calls.
+
+Organisation route templates are resolved with the selected organisation ID and use permissions returned by the organisation workspace API. Platform entries use backend-resolved effective platform permissions. The registry does not infer authority from role names and does not replace route guards or backend authorization.
+
+See [docs/navigation-readiness-architecture.md](../docs/navigation-readiness-architecture.md) for the complete route inventory and promotion criteria.
+
+Shared presentation primitives are available in `components/shared/workspace-primitives.tsx` for page headings, panels, filters, forms, tables, tabs, status indicators and action menus. They must remain domain-agnostic; feature modules own data loading and backend operations.
