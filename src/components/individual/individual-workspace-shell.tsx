@@ -15,7 +15,9 @@ export function IndividualWorkspaceShell({ children }: { children: ReactNode }) 
   async function signOut() {
     try {
       await logout();
-    } catch {\n      // The auth client clears the local session even if the request fails.\n    } finally {
+    } catch {
+      // The auth client clears the local session even if the request fails.
+    } finally {
       router.replace("/login");
       router.refresh();
     }
