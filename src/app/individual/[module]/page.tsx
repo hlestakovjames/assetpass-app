@@ -1,0 +1,10 @@
+import { renderPendingWorkspaceModule } from "@/components/shared/workspace-module-pending-page";
+
+export default async function IndividualModulePage({
+  params,
+}: {
+  params: Promise<{ module: string }>;
+}) {
+  const { module } = await params;
+  return renderPendingWorkspaceModule("individual", module);
+}
