@@ -1,25 +1,16 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAuth } from "./auth-provider";
 
-export function OrganizationWorkspaceGuard({ children }: { children: ReactNode }) {
+export function OrganizationWorkspaceGuard({ children, organizationId }: { children: ReactNode; organizationId: string }) {
   const router = useRouter();
-  const pathname = usePathname();
   const { user, status } = useAuth();
-  const segments = pathname.split("/").filter(Boolean);
-  const organizationId =
-    segments[0] === "organization" && segments[1] && segments[1] !== "overview"
-      ? segments[1]
-      : null;
-  const availableOrganization = organizationId
-    ? user?.availableWorkspaces?.find(
-        (workspace) => workspace.type === "organization" && workspace.id === organizationId,
-      )
-    : null;
+  const availableOrganization = user?.availableWorkspaces?.find(
+    (workspace) => workspace.type === "organization" && workspace.id === organizationId,
+  );
   const hasSelectedOrganizationContext = Boolean(
-    organizationId &&
     user?.selectedWorkspace?.type === "organization" &&
     user.selectedWorkspace.id === organizationId,
   );
@@ -29,11 +20,11 @@ export function OrganizationWorkspaceGuard({ children }: { children: ReactNode }
       router.replace("/login");
       return;
     }
-    if (status === "authenticated" && organizationId && !availableOrganization) {
+    if (status === "authenticated" && !availableOrganization) {
       router.replace("/organization/overview");
       return;
     }
-    if (status === "authenticated" && organizationId && !hasSelectedOrganizationContext) {
+    if (status === "authenticated" && !hasSelectedOrganizationContext) {
       router.replace(user?.selectedWorkspace?.href ?? "/account");
     }
   }, [
@@ -47,7 +38,7 @@ export function OrganizationWorkspaceGuard({ children }: { children: ReactNode }
 
   if (
     status !== "authenticated" ||
-    (organizationId && (!availableOrganization || !hasSelectedOrganizationContext))
+    (!availableOrganization || !hasSelectedOrganizationContext)
   ) {
     return (
       <main className="flex min-h-screen items-center justify-center p-6">
