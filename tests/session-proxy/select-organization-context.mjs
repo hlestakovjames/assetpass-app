@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 
 export async function selectOrganizationContext(page, organizationId = "app-org-1") {
+  if (new URL(page.url()).pathname === "/session-probe.html") {
+    await page.goto(new URL("/account", page.url()).toString(), { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Your account and workspaces" }).waitFor();
+  }
+
   const result = await page.evaluate(async (id) => {
     const csrfResponse = await fetch("/api/v1/auth/csrf", { credentials: "include" });
     const csrfPayload = await csrfResponse.json();
