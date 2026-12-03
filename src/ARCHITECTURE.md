@@ -60,3 +60,12 @@ Do not infer access from a role label, a route, or a hidden navigation item. Bac
 ### Permission-aware workspace navigation
 
 Platform Administration navigation is filtered by the effective `platformPermissions` returned by the backend identity response. Menu visibility is not authorization: API calls remain subject to the backend's exact permission grant, per-role ceiling and sensitive-access checks. Organization operations must use the permission list resolved for the selected organization; platform permissions must never be reused as organization permissions. A role label alone is never sufficient to expose an action.
+
+
+### Selected-context route enforcement
+
+- Individual and Platform Administration route guards require the corresponding backend-selected session context.
+- Organisation detail routes require an available active organisation workspace and a selected organisation context whose ID matches the route.
+- `/organization/overview` remains a membership-discovery page; opening a specific organisation persists that exact context before navigation.
+- Mobile cross-workspace links use the existing backend context-selection workflow before navigating to a different available context.
+- Route guards are client-side navigation controls only. Backend authorization remains authoritative for every resource and operation.
