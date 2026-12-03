@@ -8,17 +8,22 @@ import { AssetPassBrand } from "@/components/shared/assetpass-brand";
 import { WorkspaceContextSwitcher } from "@/components/shared/workspace-context-switcher";
 
 const navigation = [
-  { href: "/platform/overview", label: "Overview", icon: "▦" },
-  { href: "/platform/organizations", label: "Organizations", icon: "▤" },
-  { href: "/platform/registrations", label: "Registration reviews", icon: "✓" },
-  { href: "/platform/users", label: "Users", icon: "♙" },
-  { href: "/platform/roles-permissions", label: "Roles & permissions", icon: "⚿" },
+  { href: "/platform/overview", label: "Overview", icon: "▦", permission: "platform.overview.view" },
+  { href: "/platform/organizations", label: "Organizations", icon: "▤", permission: "platform.organizations.read" },
+  { href: "/platform/registrations", label: "Registration reviews", icon: "✓", permission: "platform.organizations.review" },
+  { href: "/platform/users", label: "Users", icon: "♙", permission: "platform.users.read" },
+  { href: "/platform/roles-permissions", label: "Roles & permissions", icon: "⚿", permission: "platform.roles.read" },
 ];
 
-function NavigationLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+function NavigationLinks({ pathname, permissions, onNavigate }: { pathname: string; permissions: string[]; onNavigate?: () => void }) {
+  const availableNavigation = navigation.filter((item) => permissions.includes(item.permission));
   return (
     <nav aria-label="Platform administration" className="space-y-1">
-      {navigation.map((item) => {
+      {availableNavigation.length === 0 ? (
+        <p className="rounded-xl bg-slate-50 px-3 py-4 text-xs leading-5 text-slate-500">
+          No platform modules are currently assigned to this account.
+        </p>
+      ) : availableNavigation.map((item) => {
         const active = pathname === item.href || (item.href !== "/platform/overview" && pathname.startsWith(item.href + "/"));
         return (
           <Link key={item.href} href={item.href} onClick={onNavigate} aria-current={active ? "page" : undefined}
@@ -42,6 +47,7 @@ export function PlatformAdminFrame({
   children: ReactNode;
 }) {
   const { user, logout } = useAuth();
+  const platformPermissions = user?.platformPermissions ?? [];
   const router = useRouter();
   const pathname = usePathname();
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -70,7 +76,7 @@ export function PlatformAdminFrame({
           <p className="mt-1 text-sm font-semibold text-slate-800">Platform Administration</p>
         </div>
         <div className="flex-1 overflow-y-auto px-3 py-5">
-          <NavigationLinks pathname={pathname} />
+          <NavigationLinks pathname={pathname} permissions={platformPermissions} />
         </div>
         <div className="border-t border-slate-100 p-4">
           <p className="truncate text-xs font-semibold text-slate-700">{user?.fullName ?? "Authenticated user"}</p>
@@ -95,7 +101,7 @@ export function PlatformAdminFrame({
               <p className="mt-1 text-sm font-semibold">Platform Administration</p>
             </div>
             <div className="flex-1 overflow-y-auto px-3 py-5">
-              <NavigationLinks pathname={pathname} onNavigate={() => setMobileMenuOpen(false)} />
+              <NavigationLinks pathname={pathname} permissions={platformPermissions} onNavigate={() => setMobileMenuOpen(false)} />
             </div>
             <div className="border-t border-slate-100 p-4">
               <p className="truncate text-xs font-semibold text-slate-700">{user?.fullName ?? "Authenticated user"}</p>
