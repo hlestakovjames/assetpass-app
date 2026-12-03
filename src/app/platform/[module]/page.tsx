@@ -3,6 +3,8 @@ import { PlatformAdminFrame } from "@/components/platform/platform-admin-frame";
 import { WorkspaceModulePendingPage } from "@/components/shared/workspace-module-pending-page";
 import { getPendingWorkspaceModule } from "@/components/shared/workspace-module-pending-page";
 
+export const instant = false;
+
 export default async function PlatformModulePage({
   params,
 }: {
