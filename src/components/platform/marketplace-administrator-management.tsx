@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DataPanel, ErrorNotice } from "./platform-admin-frame";
 import { platformApi, type PlatformPermission, type PlatformRoleCandidate } from "@/features/platform/platform-api";
@@ -119,7 +120,7 @@ export function MarketplaceAdministratorManagement() {
         <h2 id="marketplace-admin-heading" className="text-xl font-semibold text-slate-950">Marketplace Administrator appointments</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Manage Marketplace-only appointments separately from Platform Roles. Administrators receive only the Marketplace permissions explicitly granted here; this does not grant App administration or platform-governance authority.</p>
       </div>
-      {error && <ErrorNotice message={error} />}
+      {error && <><ErrorNotice message={error} />{/grant|sensitive access/i.test(error) && <p className="mt-2 text-sm text-slate-600">Marketplace Administrator candidate identities require approved directory access. <Link href="/platform/users" className="font-semibold text-teal-700 underline">Open Global User Management to request access</Link>.</p>}</>}
       {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
       <div className="grid gap-5 xl:grid-cols-2">
         <DataPanel>
