@@ -1,8 +1,10 @@
-import { notFound } from "next/navigation";
+import { renderPendingWorkspaceModule } from "@/components/shared/workspace-module-pending-page";
 
-// Unimplemented platform module slugs must not fall through to the retired
-// demo console. Add an explicit route only when its API and permission
-// contract are implemented and tested.
-export default function UnimplementedPlatformModulePage() {
-  notFound();
+export default async function PlatformModulePage({
+  params,
+}: {
+  params: Promise<{ module: string }>;
+}) {
+  const { module } = await params;
+  return renderPendingWorkspaceModule("platform", module);
 }
