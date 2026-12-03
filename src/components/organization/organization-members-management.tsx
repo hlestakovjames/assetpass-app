@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { organizationApi, type OrganizationMember, type OrganizationPermission, type OrganizationRoleDefinition, type OrganizationWorkspace, type OrganizationMembershipHistory } from "@/features/organizations/organization-api";
 import { useAuth } from "@/features/authentication/auth-provider";
 
