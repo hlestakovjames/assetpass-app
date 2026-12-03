@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
+import { selectOrganizationContext } from "./select-organization-context.mjs";
 
 const origin = "http://app.localhost:3000";
 const organizationId = "app-org-1";
@@ -46,6 +47,7 @@ try {
     body: JSON.stringify({ email: "session-test@example.test", password: "test-only-password" }),
   })).status);
   assert.equal(loginStatus, 200);
+  await selectOrganizationContext(page);
 
   await page.goto(origin + `/organization/${organizationId}`, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Organization profile" }).waitFor();
