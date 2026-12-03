@@ -1,3 +1,5 @@
+const ACCOUNT_CENTER_URL = `${(process.env.NEXT_PUBLIC_ASSETPASS_ACCOUNT_ORIGIN || "https://account.assetpass.nexushubgroup.co.ke").replace(/\/$/, "")}/`;
+
 export type AppWorkspace = "individual" | "organization" | "platform";
 export type NavigationReadiness = "implemented" | "pending";
 
@@ -41,7 +43,7 @@ export const WORKSPACE_NAVIGATION: Record<AppWorkspace, readonly WorkspaceNaviga
     item("marketplace", "Marketplace participation", "Marketplace", "/individual/marketplace", "pending", "Individual Marketplace participation settings and activity."),
     item("saved-listings", "Saved listings & enquiries", "Marketplace", "/individual/saved-listings", "pending", "Saved listings and enquiry history."),
     item("notifications", "Notifications", "Account", "/account/notifications", "pending", "Workspace notifications and action reminders."),
-    item("profile", "Profile & security", "Account", "/account/profile", "implemented", "Central AssetPass profile and account security."),
+    item("my-account", "My Account", "Account", ACCOUNT_CENTER_URL, "implemented", "Manage your central AssetPass identity and security in Account Center."),
   ],
   organization: [
     item("overview", "Overview", "Workspace", "/organization/overview", "implemented", "Discover and open an available organisation workspace."),
@@ -61,6 +63,7 @@ export const WORKSPACE_NAVIGATION: Record<AppWorkspace, readonly WorkspaceNaviga
     item("reports", "Reports & analytics", "Records & oversight", "/organization/:organizationId/reports", "pending", "Organisation asset and operations reporting."),
     item("audit", "Audit trail", "Records & oversight", "/organization/:organizationId/audit", "pending", "Organisation-scoped audit history."),
     item("settings", "Organisation settings", "Governance", "/organization/:organizationId/settings", "pending", "Organisation profile and operational settings."),
+    item("my-account", "My Account", "Account", ACCOUNT_CENTER_URL, "implemented", "Manage your central AssetPass identity and security in Account Center."),
   ],
   platform: [
     item("overview", "Overview", "Executive oversight", "/platform/overview", "implemented", "Permission-scoped platform overview.", ["platform.overview.view"]),
@@ -84,6 +87,7 @@ export const WORKSPACE_NAVIGATION: Record<AppWorkspace, readonly WorkspaceNaviga
     item("subscriptions", "Subscriptions & plans", "Product governance", "/platform/subscriptions", "pending", "Commercial plans and subscription administration."),
     item("support", "Support & resolution", "Support", "/platform/support", "pending", "Support cases, disputes and escalations."),
     item("settings", "Platform settings", "Platform operations", "/platform/settings", "pending", "Platform settings and regional configuration."),
+    item("my-account", "My Account", "Account", ACCOUNT_CENTER_URL, "implemented", "Manage your central AssetPass identity and security in Account Center."),
   ],
 };
 
