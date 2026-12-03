@@ -39,7 +39,9 @@ export function MarketplaceAdministratorManagement() {
     setPermissions(nextPermissions);
     setAppointments(nextAppointments);
     setUserId((current) => nextCandidates.some((item) => item.id === current) ? current : nextCandidates[0]?.id ?? "");
-    setSelectedId((current) => nextAppointments.some((item) => item.id === current) ? current : nextAppointments[0]?.id ?? "");
+    const nextSelectedId = nextAppointments.some((item) => item.id === selectedId) ? selectedId : nextAppointments[0]?.id ?? "";
+    setSelectedId(nextSelectedId);
+    setSelectedKeys(nextAppointments.find((item) => item.id === nextSelectedId)?.permissionKeys ?? []);
     return nextAppointments;
   }
 
@@ -53,16 +55,13 @@ export function MarketplaceAdministratorManagement() {
       if (!active) return;
       setCandidates(nextCandidates); setPermissions(nextPermissions); setAppointments(nextAppointments);
       setUserId(nextCandidates[0]?.id ?? ""); setSelectedId(nextAppointments[0]?.id ?? "");
+      setSelectedKeys(nextAppointments[0]?.permissionKeys ?? []);
     }).catch((cause: unknown) => {
       if (active) setError(cause instanceof Error ? cause.message : "Unable to load Marketplace Administrator controls.");
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
 
-  useEffect(() => {
-    setSelectedKeys(selected?.permissionKeys ?? []);
-    setChangeReason(""); setRevokeReason("");
-  }, [selectedId]);
 
   function toggle(current: string[], setter: (next: string[]) => void, key: string, checked: boolean) {
     setter(checked ? [...new Set([...current, key])] : current.filter((item) => item !== key));
@@ -75,7 +74,7 @@ export function MarketplaceAdministratorManagement() {
     setSaving(true); setError(""); setNotice("");
     try {
       const created = await platformApi.assignMarketplaceAdministrator(userId, assignKeys, reason.trim());
-      await reload(); setSelectedId(created.id); setReason(""); setNotice("Marketplace Administrator appointed and audited.");
+      await reload(); setSelectedId(created.id); setSelectedKeys(created.permissionKeys); setReason(""); setNotice("Marketplace Administrator appointed and audited.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to appoint Marketplace Administrator."); }
     finally { setSaving(false); }
   }
@@ -141,7 +140,7 @@ export function MarketplaceAdministratorManagement() {
         <div className="space-y-5">
           <DataPanel>
             <div className="flex items-center justify-between gap-3"><div><h3 className="text-lg font-semibold">Active Marketplace Administrators</h3><p className="mt-1 text-sm text-slate-500">Each appointment and permission change is audited.</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{appointments.length} active</span></div>
-            {loading ? <p className="py-6 text-sm text-slate-500">Loading appointments…</p> : appointments.length ? <div className="mt-4 space-y-2">{appointments.map((item) => <button type="button" key={item.id} onClick={() => setSelectedId(item.id)} className={`w-full rounded-xl border p-3 text-left ${selectedId === item.id ? "border-teal-500 bg-teal-50/40" : "border-slate-200 hover:border-slate-300"}`}><span className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">{item.user?.fullName ?? "Account unavailable"}</span><span className="text-xs text-slate-500">{item.permissionKeys.length} permissions</span></span><span className="mt-1 block text-xs text-slate-500">Appointed {new Date(item.assignedAt).toLocaleDateString()}</span><span className="mt-1 block text-xs text-slate-400">Reason: {item.reason}</span></button>)}</div> : <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No Marketplace Administrator appointments have been made.</p>}
+            {loading ? <p className="py-6 text-sm text-slate-500">Loading appointments…</p> : appointments.length ? <div className="mt-4 space-y-2">{appointments.map((item) => <button type="button" key={item.id} onClick={() => { setSelectedId(item.id); setSelectedKeys(item.permissionKeys); setChangeReason(""); setRevokeReason(""); }} className={`w-full rounded-xl border p-3 text-left ${selectedId === item.id ? "border-teal-500 bg-teal-50/40" : "border-slate-200 hover:border-slate-300"}`}><span className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">{item.user?.fullName ?? "Account unavailable"}</span><span className="text-xs text-slate-500">{item.permissionKeys.length} permissions</span></span><span className="mt-1 block text-xs text-slate-500">Appointed {new Date(item.assignedAt).toLocaleDateString()}</span><span className="mt-1 block text-xs text-slate-400">Reason: {item.reason}</span></button>)}</div> : <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No Marketplace Administrator appointments have been made.</p>}
           </DataPanel>
           <DataPanel>
             {!selected ? <p className="py-6 text-sm text-slate-500">Select an appointment to manage its permissions.</p> : <>
