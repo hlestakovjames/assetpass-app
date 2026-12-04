@@ -1,90 +1,122 @@
 # AssetPass Application
 
 **Repository:** `hlestakovjames/assetpass-app`  
-**Application responsibility:** Authenticated AssetPass participant, Individual Workspace, Organisation Workspace and Platform Administration experiences.  
-**Implementation status:** Early application foundation with a mixture of working flows, demo-backed views and route placeholders.
+**Responsibility:** Authenticated AssetPass participant and Platform Administration application.  
+**Source baseline:** `main` at `3872be8bf912be3a3c6a2c4546de57729b129575` (4 December 2026).  
+**Technology:** Next.js 16.4.6, React 19.3.0, TypeScript 5, Tailwind CSS 4.
 
-## Responsibility boundary
+## Product boundary
 
-This repository owns the authenticated application experience:
-- Sign-in, registration, email verification and account recovery UI.
-- Authenticated account and context experience, including a My Account link to the standalone Account Center.
-- Optional Individual Workspace.
-- Organisation Workspaces and membership/asset workflows.
-- Platform Administration Workspace.
-- Authenticated Marketplace participation surfaces.
-- Shared application shell, components, feature modules and backend API clients.
+The App contains exactly three operating workspaces:
 
-The backend remains authoritative for identity, workspace activation, membership, appointments, permissions, asset records, marketplace state and consequential actions. A frontend guard or hidden menu is not an authorization boundary.
+- **Individual Workspace** — optional personal asset workspace, activated explicitly by the account holder.
+- **Organisation Workspace** — organisation-scoped operations for a person with current membership and effective permissions.
+- **Platform Administration** — platform governance and delegated administrative operations for currently appointed administrators.
+
+Marketplace is a separate application. Account Center is a separate central account-management application, not a fourth App workspace.
+
+The backend remains authoritative for identity, account status, workspace activation, organisation membership, appointments, permissions, asset records, Marketplace state and consequential actions. A frontend route guard or hidden menu is not an authorization boundary.
 
 The public marketing website is maintained separately in [assetpass-frontend](https://github.com/hlestakovjames/assetpass-frontend).
 
-## Registration activation policy — owner-approved, implementation in progress
+## Implemented application surfaces
 
-Both individual and organization registrations use the same central AssetPass identity model. The registering person's email must be verified before protected account access is activated. Email verification is the single routine account-activation gate for new registrations; a second general Platform Administration approval is not required. Pre-existing unverified accounts are not forcibly locked out by this rollout and require a separate impact decision before enforcement is extended to them. Organization evidence/identity assurance, representative authority, membership and privileged role grants remain separate domain controls and do not replace email verification. The organization-first UI preserves its existing type-first, step-by-step application workflow. It remains account-free during application submission, but representative email verification is mandatory before the application enters organisation review. When the named representative later creates a central AssetPass account using the same name and email, the backend reuses that verified mailbox proof to activate the account without a second verification link. Do not describe the target behavior as implemented until backend and frontend changes pass CI and browser validation.
-
-## Current route groups
-
-| Route group | Responsibility | Current status |
+| Route area | Responsibility | Current source status |
 |---|---|---|
-| `/(auth)` | Login, registration, email verification, forgot-password and reset-password | Shared backend authentication; mandatory email-verification activation implemented in the Phase 1 feature branch, with CI/browser validation pending |
-| `/account` | Account home, available contexts and Individual Workspace activation | API-backed account/context landing and workspace controls; links central identity settings to Account Center |
-| `/account/profile`, `/account/security` | Legacy central profile/security routes | Redirect to the standalone Account Center; App no longer owns duplicate central profile or password editors |
-| `/individual` | Individual workspace and asset experience | Early route/component foundation |
-| `/organization` | Organisation workspace, members and assets | Some API-backed and some demo/placeholder areas |
-| `/platform` | Platform Administration Workspace | Existing console foundation with placeholder module routes |
-| `/marketplace` | Marketplace participant experience | Route/feature placeholder; must use shared Marketplace domain |
+| `/(auth)` | Sign-in, individual registration, type-first organisation onboarding, email verification, password recovery and reset | Uses shared backend identity/authentication. Mandatory email-verification activation is merged to main. |
+| `/account` | Account/context landing, available workspaces, Individual Workspace activation/deactivation, App entitlement and Marketplace participation handoff, organisation claim/status | API-backed account/context surface; central profile/security links to Account Center |
+| `/account/profile`, `/account/security` | Legacy central profile/security paths | Compatibility redirects to standalone Account Center |
+| `/organization-onboarding/session` | Restricted account-free organisation application/evidence session | Application-scoped session; not a personal account or general authenticated workspace |
+| `/individual` | Individual Workspace | Existing workspace foundation; some module destinations remain placeholders |
+| `/organization` | Organisation Workspace | Membership/profile foundations exist; some modules remain demo-backed or placeholders |
+| `/platform` | Platform Administration | API-backed overview, organisation/user and selected role/access surfaces; reserved modules remain explicitly pending |
+| `/marketplace` | Handoff/redirect to the standalone Marketplace application | Not the public Marketplace catalogue or transaction system; Marketplace participant operations remain in the Marketplace repository |
 
-The root route currently redirects to `/login`. After authentication, accounts with no active workspace are directed to `/account`. Several route folders contain only `.gitkeep`; these are planned locations, not implemented features.
+The root route currently directs visitors to sign-in. After authentication, accounts without an active default workspace use `/account` as the safe landing page. A directory or route placeholder does not mean that the module is implemented.
 
-## Current frontend structure
+## Registration and activation policy
 
-- `src/app/`: Next.js routes and layouts.
-- `src/components/`: shared and workspace-specific presentation components.
-- `src/features/`: feature-specific state and behavior.
-- `src/features/authentication/`: authentication client/provider/guards and registration reference data.
-- `src/features/organizations/`: organization API, demo data and demo provider.
-- `src/features/platform/`: platform API.
-- `src/app/platform/`: administration route group.
-- `src/ARCHITECTURE.md`: frontend structural conventions.
+New individual registrations use the central AssetPass identity and require email verification before protected account access is activated. There is no second generic Platform Administration account-approval gate. Existing unverified accounts retain their separate impact-review treatment; do not forcibly lock them out without an explicit decision.
 
-The organization demo provider and demo data are explicitly prototype support. They must not be mistaken for authoritative backend records.
+Organisation-first registration preserves its type-first, step-by-step application flow and does not require a personal AssetPass account at application submission. The representative verifies their mailbox before organisation review. This proves mailbox control only; legal/organisation assurance, evidence review, representative authority, membership and post-approval claim remain separate controls. If the same named representative later creates a central account with the same verified email, the backend can reuse the verified application proof.
 
-## Technology
+The product owner confirmed production verification email receipt, activation-link success, registration and login on 4 December 2026. This is owner-run live acceptance, separate from automated CI. Repeat live checks after material email-provider, sender, DNS, trusted-origin or deployment changes.
 
-- Next.js 16.4.2
-- React 19.3.0
-- TypeScript 5
-- Tailwind CSS 4
-- next-themes
+## Central Account Center integration
+
+The App exposes **My Account** links from the account landing and workspace navigation. Central profile and account-security management belong exclusively to the standalone [AssetPass Account Center](https://github.com/hlestakovjames/assetpass-account). The App's former duplicate profile/password editors have been removed; compatibility routes redirect to Account Center.
+
+The canonical intended origin is `https://account.assetpass.nexushubgroup.co.ke`. The repository config uses this as its default link destination. GitHub source does not prove live DNS, hosting, production environment or deployment status; verify those externally before describing Account Center as deployed or enabled.
+
+## Shared browser authentication and API proxy
+
+The browser calls the same-origin `/api/v1/*` BFF. The Next.js server forwards only the intended request to the backend and preserves host-only authentication cookies.
+
+Browser code must:
+- use the relative `/api/v1` API base;
+- keep access tokens in memory only;
+- never persist refresh tokens in localStorage, sessionStorage, URLs or client-readable cookies;
+- preserve CSRF bootstrap and the exact trusted-Origin contract;
+- never call the backend service origin directly from the browser.
+
+Password recovery uses the shared backend:
+- `POST /api/v1/auth/password-reset/request`
+- `POST /api/v1/auth/password-reset/confirm`
+- `POST /api/v1/auth/change-password`
+
+Password reset/change revokes existing refresh-token sessions. Account approval/status, email verification, membership and entitlements are not changed by recovery.
+
+## Workspace and authorization rules
+
+- One person identity may access multiple contexts; do not create separate accounts for Individual, Organisation or Platform capacities.
+- An authenticated account may exist without an Individual Workspace.
+- Individual Workspace activation/deactivation is an explicit backend operation.
+- Organisation access is scoped to the selected organisation and effective membership permissions.
+- Context switching is persisted and revalidated by the backend.
+- Platform role, organisation role, membership, office/position, Marketplace appointment and permission are distinct.
+- Global Administrator is the highest platform RBAC role. Platform Owner is the ownership description/title associated with that top authority, not a separate RBAC role.
+- Central Platform Administrators receive only explicit permissions within their hard ceiling.
+- Marketplace Administrator is a separate Marketplace-scoped appointment, not a Platform Role.
+- Private individual/organisation records remain subject to purpose-, resource-, privacy- and audit-controlled access.
+- The App's UI permission boundaries improve navigation only; backend guards enforce the actual permission and scope.
+
+## Current implementation limitations
+
+The repository intentionally contains a mixture of implemented flows, prototype support and reserved destinations. In particular:
+- the organisation demo provider/data must not be mistaken for authoritative backend records;
+- some Individual, Organisation and Platform module destinations remain static integration-pending pages;
+- Marketplace listing, offer, transaction, payment, agreement and fulfilment records are not owned by this App;
+- the App's Marketplace Administrator appointment-management UI remains in an open feature PR and is not yet a merged mainline capability;
+- public Marketplace discovery belongs to the separate Marketplace repository.
 
 ## Local development
 
-Requires Node.js 22 and npm.
+Requires Node.js 22+ and npm.
 
 ```bash
 npm ci
 ```
 
-Configure the same-origin API proxy in a local `.env.local` file:
+Configure `.env.local`:
 
 ```dotenv
 ASSET_PASS_BACKEND_ORIGIN=http://localhost:3001
 ASSET_PASS_PUBLIC_ORIGIN=http://localhost:3000
+NEXT_PUBLIC_ASSETPASS_MARKETPLACE_ORIGIN=https://marketplace.assetpass.nexushubgroup.co.ke
 NEXT_PUBLIC_ASSETPASS_ACCOUNT_ORIGIN=https://account.assetpass.nexushubgroup.co.ke
 ```
 
-The browser calls `/api/v1/*` on the App origin. The Next.js BFF forwards requests to the backend and preserves the host-only authentication cookies. `NEXT_PUBLIC_ASSETPASS_ACCOUNT_ORIGIN` points My Account links and legacy central profile/security redirects to the standalone Account Center. The proposed Account Center host is not publicly enabled until its separate hosting and DNS setup is completed. Do not set `NEXT_PUBLIC_API_BASE_URL` to the backend origin. In production, configure the two server-only variables to the exact deployed backend and App origins.
+The backend origin and App public origin are server-side BFF configuration. The two `NEXT_PUBLIC_*` values are public application link origins, not API credentials. Never set a browser API base directly to the backend origin.
 
-Start the app:
+Start the application:
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open `http://localhost:3000`.
 
-Available scripts:
+Available package scripts:
 
 ```bash
 npm run lint
@@ -92,130 +124,19 @@ npm run build
 npm run start
 ```
 
+GitHub Actions also runs the repository's session-proxy regression scripts. See `.github/workflows/ci.yml` for the exact current test commands.
 
-### Shared browser authentication and password recovery
+## Deployment and validation boundary
 
-The App browser uses a same-origin BFF route at `/api/v1/*`. Configure `ASSET_PASS_BACKEND_ORIGIN` and `ASSET_PASS_PUBLIC_ORIGIN` in the server environment. Browser code must use the relative `/api/v1` API base; do not point the browser directly at the backend origin or persist refresh tokens in browser storage.
+Vercel Git deployments are restricted to `main` in `vercel.json`; feature and pull-request branches remain available for GitHub Actions validation but must not trigger Vercel deployments.
 
-Password recovery uses the shared backend endpoints:
-- `POST /api/v1/auth/password-reset/request` — generic response to prevent account enumeration.
-- `POST /api/v1/auth/password-reset/confirm` — single-use, short-lived token.
-- `POST /api/v1/auth/change-password` — current-password verification, CSRF and authenticated session required.
+The inspected App main commit has a successful GitHub Actions CI run. This does not prove a production deployment or live browser journey. Verify Vercel deployment, exact environment variables, DNS, backend trusted origins and deployed browser behavior separately.
 
-Reset/change revokes all existing sessions. The user must sign in again. Account approval/status is not changed by recovery.
+## Documentation
 
-## Core alignment rules
+- [Central AssetPass documentation](https://github.com/hlestakovjames/assetpass-docs) — approved six-phase roadmap, requirements, architecture, API contracts, data model and acceptance criteria.
+- [Global Administrator module architecture](docs/global-administrator-module-architecture.md) — target Platform Administration information architecture and role boundaries.
+- [Navigation readiness architecture](docs/navigation-readiness-architecture.md) — current route/readiness boundaries.
+- [Frontend architecture conventions](src/ARCHITECTURE.md) — route, feature, presentation and API-client structure.
 
-- One persistent person identity/account may access multiple contexts; do not create duplicate accounts for individual, organisation or platform capacities.
-- An authenticated account may exist without an Individual Workspace.
-- `/account` is the safe landing for authenticated accounts with no active default workspace.
-- Individual Workspace routes are guarded by server-resolved activation state; client guards improve navigation but do not replace backend authorization.
-- Individual and organisation contexts can be established independently and linked later through verified identity/authority workflows.
-- Context switching must revalidate access with the backend.
-- Platform role, organisation role, membership, office/position and permission are distinct.
-- Global Administrator is the highest platform role and retains all registered platform operational permissions; Platform Owner is the ownership description/title associated with that top authority, not a separate RBAC role. Central Platform Administrators are delegated administrators with individually assigned permissions. Private individual and organisation record access remains separately purpose-, resource-, privacy- and audit-controlled.
-- Marketplace public discovery and authenticated participation use the same authoritative Marketplace domain.
-- Do not present demo data as live production data.
-- AI recommendations must not silently perform consequential operations.
-
-## Validation
-
-```bash
-npm run lint
-npm run build
-```
-
-The repository includes a GitHub Actions workflow for lint and production-build validation. A successful CI run is required before a development pull request is considered ready.
-
-## Next alignment work
-
-1. Validate account landing, context selection and Individual Workspace activation/deactivation against the backend migration and CI.
-3. Organisation-first onboarding and representative/authority verification.
-4. Verify Global Administrator role and permission alignment against the backend forward migration.
-5. Replace demo-backed organisation/platform behavior incrementally as matching backend APIs become available.
-6. Implement workspace capabilities against stable API contracts and acceptance tests.
-
-## Source of truth
-
-The expanded product and technical architecture, requirements, API boundaries, data diagrams, decision register and acceptance criteria are maintained in [assetpass-docs](https://github.com/hlestakovjames/assetpass-docs).
-
-
-Workspace selection is persisted per authenticated session through `POST /api/v1/workspaces/context/select`. The client refreshes `/auth/me` after selection; backend authority checks remain decisive. A session's selected context is carried forward during refresh-token rotation, while other sessions for the same account keep their own selection. The frontend navigation guard is a usability layer, not an authorization boundary.
-
-
-## Organisation-first onboarding
-
-The registration screen offers the existing separate, type-first organisation application without creating a personal AssetPass account or password during application submission. The established steps remain unchanged: organisation type/status, conditional organisation details, representative identity and authority, review/submission, then the restricted application/evidence session. The application uses the same dependent Country → County/Region → City/Town selectors as individual registration, plus country-specific registration-authority options. It submits the ISO 3166-1 alpha-2 country code and resolved location names; if the location reference service is unavailable or a value is missing, manual entry remains available. The representative supplies their email, confirms authority and acknowledges the privacy notice. AssetPass sends a single-use verification link, and the application cannot enter organisation review until the representative verifies that mailbox. This verification proves mailbox control only; organisation evidence, legal assurance and representative authority remain separate. If the representative later creates a central AssetPass account using the same name and email, the backend reuses the verified application proof to activate that account automatically. Organisation review and the post-review claim invitation govern organisation approval/membership, not account activation. After a successful claim, the app refreshes the resolved identity, selects the newly claimed organisation as the current session context through the backend, and then navigates to that organisation workspace.
-
-The app route `/organization-onboarding/verify` consumes the representative email token, moves the application from `pending_email_verification` to `submitted_for_review`, activates an existing eligible central identity if one already uses that email, and returns a short-lived application-bound restricted session. The app keeps its session token in tab-scoped `sessionStorage` and uses it only for application status and evidence operations. The session is not an AssetPass account or JWT login. When a central account is created later with the same representative name and email, the backend reuses the verified application proof. Private evidence review, session recovery and browser-level end-to-end testing remain outstanding.
-## Phase 1 Marketplace participation settings — in development
-
-Draft integration: [PR #27](https://github.com/hlestakovjames/assetpass-app/pull/27), dependent on backend [PR #25](https://github.com/hlestakovjames/assetpass-backend/pull/25).
-
-Account Settings now includes an explicit individual Marketplace opt-in acknowledgement and an opt-out action. The UI distinguishes personal Marketplace participation from the central AssetPass identity, App access, organisation membership and organisation representation. Currently valid organisation representation grants are displayed separately. All changes are sent through the same-origin API BFF with CSRF protection; the backend is authoritative.
-
-App CI and Vercel preview checks passed for the current feature branch. The capability is not yet merged to the shared integration branch or deployed as an enabled production feature.
-
-
-## Global User Management and account activation
-
-The Global User Management page is a read-only directory for account identity, email-verification state and account status. It no longer exposes an Approve/Reject registration queue or presents internal approval as a sign-in prerequisite. New registrations become active after mandatory email verification; the platform user-directory API has no generic account-approval endpoint. Existing unverified accounts are shown separately and retain their existing access pending a deliberate impact review. Platform role candidates must be active and have a verified email; organisation application review and membership remain separate workflows.
-
-
-## Shared workspace context switching
-
-The Individual, Organisation and Platform Administration workspace shells expose one shared context switcher. It lists only the workspaces returned for the authenticated identity and changes context by calling `POST /api/v1/workspaces/context/select` through the authenticated same-origin API client. The client refreshes `/auth/me` after the backend confirms the selection, then navigates to the selected workspace. Failed selections leave the current route and context unchanged.
-
-The switcher is navigation support, not an authorization boundary. The backend validates workspace availability, active organisation membership or platform authority, and must continue to enforce permissions and resource scope on every protected API operation. The App retains exactly three workspace context types: `individual`, `organization` and `platform`; Marketplace participation does not create a fourth App context.
-
-
-### Permission-aware Platform Administration navigation
-
-Platform Administration navigation consumes the backend-resolved `platformPermissions` from `/auth/me`; it does not infer module access from platform role names. Overview summaries load organization and user directory data only when the corresponding read permission is present, and organization review actions are shown only with `platform.organizations.review`. The backend continues to enforce exact permission grants, role ceilings and purpose-bound sensitive-access grants. The App should not expose a module as implemented merely because its architecture has a placeholder route.
-
-
-### Selected-context route enforcement
-
-The Individual and Platform Administration route guards require the corresponding context to be selected for the current authenticated session. Organisation detail routes additionally require the selected organisation ID to match the route ID and that organisation to remain in the backend-resolved available workspace list. The organisation overview remains a membership-discovery page; opening an organisation first selects its exact context through the backend. Mobile cross-workspace navigation also selects the matching available context before routing. These client guards improve navigation consistency only; backend membership, permission and resource-scope checks remain mandatory.
-
-
-## Platform Administration dashboard — current implementation
-
-The Platform Administration workspace now uses one active, API-backed shell for the implemented modules. The active navigation is built from the backend-resolved `platformPermissions` in `/auth/me`; it does not infer access from a platform role title. The shared context switcher continues to use only backend-resolved available workspaces and the session-scoped context-selection endpoint.
-
-Implemented route surfaces in this increment:
-
-| Route | Required effective permission(s) | Current capability boundary |
-|---|---|---|
-| `/platform/overview` | `platform.overview.view` | Permission-scoped organization/user summaries; each directory query additionally requires its own permission and sensitive-access policy |
-| `/platform/organizations` | `platform.organizations.read` | Organization directory; private directory access remains purpose-bound except where backend standing authority applies |
-| `/platform/registrations` | `platform.organizations.read` and `platform.organizations.review` | Review queue and actions; evidence remains independently purpose-bound |
-| `/platform/users` | `platform.users.read` | User directory; private directory access remains separately controlled |
-| `/platform/roles-permissions` | `platform.roles.read` | Role and permission management UI; consequential mutations remain backend-authorized and protected by the existing governance contract |
-
-A route-level permission boundary prevents unauthorized child screens from mounting and issuing their data requests when a user opens a URL directly. The backend remains the actual security boundary and must enforce the same permissions, role ceilings, purpose-bound grants, CSRF and resource scope for every API operation. The route boundary is a navigation/data-loading safeguard, not a replacement for server authorization.
-
-The retired legacy 28-entry demo console is no longer the fallback for arbitrary `/platform/:module` URLs. Known reserved module slugs render static integration-pending destinations; unknown slugs return not-found. No sample organizations, local-only review actions or fabricated notifications are rendered. Architectural placeholders are not live capabilities. The Platform Administration layout no longer mounts the organization demo-data provider.
-
-This is an incremental consolidation, not completion of the full target Global Administrator architecture. Global asset analytics, lifecycle, ownership/succession management screens, security, audit, compliance, integrations, operations, commercial settings, support and Marketplace operational modules remain planned or separately implemented only when their backend contracts and permission controls are ready. Marketplace Administrator appointment management remains a separate control-plane feature and must not be conflated with the Marketplace operational dashboard.
-
-Validation passed on App CI run [47172693596](https://github.com/hlestakovjames/assetpass-app/actions/runs/47172693596): `npm run lint`, `npm run build`, and the complete browser-session suite including `node tests/session-proxy/platform-dashboard-permissions.mjs`. No backend permission grants, role assignments, database schema, production data, environment variables or deployments are changed by this frontend increment.
-
-## App-wide navigation readiness
-
-The Individual, Organisation and Platform workspaces now share a central product navigation registry at `src/config/workspace-navigation.ts`. The registry reserves the complete destination structure before each domain feature is delivered. The Individual and Organisation workspaces use a responsive desktop sidebar and mobile navigation drawer; Platform Administration uses the same registry in its existing responsive shell.
-
-Navigation entries have explicit readiness:
-- **Implemented** destinations link to existing functionality and are shown only when their effective permission requirements are satisfied.
-- **Planned** destinations are visible as non-interactive entries and their reserved routes show an integration-pending page. These pages do not fabricate records, expose pretend actions or call non-existent APIs.
-- **Unauthorized** implemented destinations remain hidden and are blocked by the existing route boundary/guard; backend authorization remains authoritative.
-
-Organisation navigation is scoped to the selected organisation and uses the permission list returned for that organisation. Platform navigation continues to use backend-resolved `platformPermissions`, never role names. The App retains only three workspace contexts; Marketplace remains a separate application.
-
-The route catalogue does not change the six-phase roadmap or advance implementation of future asset, lifecycle, analytics or Marketplace capabilities. See [Navigation Readiness Architecture](docs/navigation-readiness-architecture.md) for the route inventory, integration rules and acceptance criteria.
-
-The shared UI foundation also includes reusable page headings, panels, filter bars, form sections, status indicators, data tables, tabs and action menus in `src/components/shared/workspace-primitives.tsx`. These primitives are presentation-only and must be connected to real feature/API contracts when each capability is implemented.
-
-## Browser CSRF recovery
-
-The browser authentication client coalesces concurrent CSRF bootstrap requests. If a state-changing request or refresh-token rotation receives the backend's exact `Invalid CSRF token.` rejection, the client re-reads the same-origin CSRF token and retries once. Other authorization failures are not retried. Backend Origin validation and cookie/header token equality remain mandatory; this client recovery does not weaken server-side CSRF enforcement.
+Update the affected documentation, tests, route/API contracts and security notes in the same delivery unit as every source change. The owner-approved six-phase roadmap remains authoritative; Phase 1 is Identity and Organisational Management and must not absorb Phase 2 asset-lifecycle implementation.

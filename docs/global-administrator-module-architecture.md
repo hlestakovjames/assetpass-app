@@ -1,8 +1,8 @@
 # Global Administrator Module Architecture
 
 **Status:** Proposed implementation baseline  
-**Role designation:** Platform Owner  
-**Display title:** Global Administrator  
+**RBAC role:** Global Administrator  
+**Ownership description/title:** Platform Owner  
 **Scope:** Platform-wide administration and governance; organization operational workspaces remain tenant-scoped.
 
 ## Module domains
@@ -88,7 +88,7 @@ The analytics layer must respect tenant isolation and data minimization. Default
 
 ## Authority and data boundaries
 
-- Global Administrator (Platform Owner) is the highest platform-level administrative and governance authority.
+- Global Administrator is the highest platform-level RBAC and governance authority. Platform Owner is the ownership description/title associated with this top authority, not a separate operational role.
 - Platform Administrators have only explicitly delegated permissions and cannot appoint themselves Global Administrator/Platform Owner or bypass protected ownership governance.
 - Founding Owner is an organization-scoped protected governance position, not platform ownership.
 - Platform-wide administrative authority does not automatically grant unrestricted access to private organization asset, custody, financial, maintenance or personnel records.
