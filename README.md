@@ -30,7 +30,7 @@ The public marketing website is maintained separately in [assetpass-frontend](ht
 | `/individual` | Individual Workspace | Existing workspace foundation; some module destinations remain placeholders |
 | `/organization` | Organisation Workspace | Membership/profile foundations exist; some modules remain demo-backed or placeholders |
 | `/platform` | Platform Administration | API-backed overview, organisation/user and selected role/access surfaces; reserved modules remain explicitly pending |
-| `/marketplace` | App-side Marketplace participation entry points | Not the public Marketplace catalogue or transaction system |
+| `/marketplace` | Handoff/redirect to the standalone Marketplace application | Not the public Marketplace catalogue or transaction system; Marketplace participant operations remain in the Marketplace repository |
 
 The root route currently directs visitors to sign-in. After authentication, accounts without an active default workspace use `/account` as the safe landing page. A directory or route placeholder does not mean that the module is implemented.
 
