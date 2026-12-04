@@ -1,6 +1,6 @@
 # App-wide navigation readiness architecture
 
-**Status:** Foundation under implementation  
+**Status:** Navigation foundation implemented on App `main`; reserved module destinations remain pending where no backend-backed feature exists  
 **Scope:** AssetPass App Individual, Organisation and Platform workspaces  
 **Out of scope:** Marketplace application navigation, backend domain implementation, permission grants, production deployment and changes to the approved six-phase roadmap.
 
