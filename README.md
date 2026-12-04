@@ -19,15 +19,15 @@ The backend remains authoritative for identity, workspace activation, membership
 
 The public marketing website is maintained separately in [assetpass-frontend](https://github.com/hlestakovjames/assetpass-frontend).
 
-## Registration activation policy — owner-approved, implementation in progress
+## Registration activation policy — implemented on main; owner-confirmed live acceptance on 4 December 2026
 
-Both individual and organization registrations use the same central AssetPass identity model. The registering person's email must be verified before protected account access is activated. Email verification is the single routine account-activation gate for new registrations; a second general Platform Administration approval is not required. Pre-existing unverified accounts are not forcibly locked out by this rollout and require a separate impact decision before enforcement is extended to them. Organization evidence/identity assurance, representative authority, membership and privileged role grants remain separate domain controls and do not replace email verification. The organization-first UI preserves its existing type-first, step-by-step application workflow. It remains account-free during application submission, but representative email verification is mandatory before the application enters organisation review. When the named representative later creates a central AssetPass account using the same name and email, the backend reuses that verified mailbox proof to activate the account without a second verification link. Do not describe the target behavior as implemented until backend and frontend changes pass CI and browser validation.
+Both individual and organization registrations use the same central AssetPass identity model. The registering person's email must be verified before protected account access is activated. Email verification is the single routine account-activation gate for new registrations; a second general Platform Administration approval is not required. Pre-existing unverified accounts are not forcibly locked out by this rollout and require a separate impact decision before enforcement is extended to them. Organization evidence/identity assurance, representative authority, membership and privileged role grants remain separate domain controls and do not replace email verification. The organization-first UI preserves its existing type-first, step-by-step application workflow. It remains account-free during application submission, but representative email verification is mandatory before the application enters organisation review. When the named representative later creates a central AssetPass account using the same name and email, the backend reuses that verified mailbox proof to activate the account without a second verification link. The backend and App implementation is merged to `main`; backend/App/Marketplace main-head CI passed. The product owner confirmed live email receipt, activation-link consumption, registration and login on 4 December 2026. Repeat live checks after material email/provider or deployment changes.
 
 ## Current route groups
 
 | Route group | Responsibility | Current status |
 |---|---|---|
-| `/(auth)` | Login, registration, email verification, forgot-password and reset-password | Shared backend authentication; mandatory email-verification activation implemented in the Phase 1 feature branch, with CI/browser validation pending |
+| `/(auth)` | Login, registration, email verification, forgot-password and reset-password | Shared backend authentication and mandatory email-verification activation are merged on `main`; owner-confirmed live email activation and login succeeded on 4 December 2026 |
 | `/account` | Account home, available contexts and Individual Workspace activation | API-backed account/context landing and workspace controls; links central identity settings to Account Center |
 | `/account/profile`, `/account/security` | Legacy central profile/security routes | Redirect to the standalone Account Center; App no longer owns duplicate central profile or password editors |
 | `/individual` | Individual workspace and asset experience | Early route/component foundation |
@@ -52,7 +52,7 @@ The organization demo provider and demo data are explicitly prototype support. T
 
 ## Technology
 
-- Next.js 16.4.2
+- Next.js 16.4.6
 - React 19.3.0
 - TypeScript 5
 - Tailwind CSS 4
@@ -74,7 +74,7 @@ ASSET_PASS_PUBLIC_ORIGIN=http://localhost:3000
 NEXT_PUBLIC_ASSETPASS_ACCOUNT_ORIGIN=https://account.assetpass.nexushubgroup.co.ke
 ```
 
-The browser calls `/api/v1/*` on the App origin. The Next.js BFF forwards requests to the backend and preserves the host-only authentication cookies. `NEXT_PUBLIC_ASSETPASS_ACCOUNT_ORIGIN` points My Account links and legacy central profile/security redirects to the standalone Account Center. The proposed Account Center host is not publicly enabled until its separate hosting and DNS setup is completed. Do not set `NEXT_PUBLIC_API_BASE_URL` to the backend origin. In production, configure the two server-only variables to the exact deployed backend and App origins.
+The browser calls `/api/v1/*` on the App origin. The Next.js BFF forwards requests to the backend and preserves the host-only authentication cookies. `NEXT_PUBLIC_ASSETPASS_ACCOUNT_ORIGIN` points My Account links and legacy central profile/security redirects to the standalone Account Center. The canonical intended Account Center host is configured as the default link origin in source. GitHub does not establish its live DNS, hosting, environment or deployment state; verify those externally before describing it as deployed. Do not set `NEXT_PUBLIC_API_BASE_URL` to the backend origin. In production, configure the two server-only variables to the exact deployed backend and App origins.
 
 Start the app:
 
