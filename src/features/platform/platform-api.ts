@@ -98,7 +98,7 @@ export type PlatformPermission = {
   key: string;
   name: string;
   description: string;
-  scope: "platform" | "organization" | "personal";
+  scope: "platform" | "organization" | "personal" | "marketplace";
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -185,4 +185,25 @@ export const platformApi = {
     request<{ id: string; permissionKeys: string[] }>(`/platform/role-assignments/${roleId}/permissions`, {
       method: "PUT", body: JSON.stringify({ permissionKeys, reason }),
     }),
+
+  marketplaceAdministratorCandidates: () => request<PlatformRoleCandidate[]>("/platform/marketplace-administrators/candidates"),
+  marketplaceAdministratorPermissions: () => request<PlatformPermission[]>("/platform/marketplace-administrators/permissions"),
+  marketplaceAdministrators: () => request<Array<{
+    id: string; assignedAt: string; reason: string;
+    user: Pick<PlatformRoleCandidate, "id" | "fullName" | "status"> | null;
+    permissionKeys: string[];
+  }>>("/platform/marketplace-administrators"),
+  assignMarketplaceAdministrator: (userId: string, permissionKeys: string[], reason: string) =>
+    request<{ id: string; userId: string; assignedAt: string; permissionKeys: string[] }>("/platform/marketplace-administrators", {
+      method: "POST", body: JSON.stringify({ userId, permissionKeys, reason }),
+    }),
+  replaceMarketplaceAdministratorPermissions: (appointmentId: string, permissionKeys: string[], reason: string) =>
+    request<{ id: string; permissionKeys: string[] }>(`/platform/marketplace-administrators/${appointmentId}/permissions`, {
+      method: "PUT", body: JSON.stringify({ permissionKeys, reason }),
+    }),
+  revokeMarketplaceAdministrator: (appointmentId: string, reason: string) =>
+    request<{ id: string; revoked: boolean }>(`/platform/marketplace-administrators/${appointmentId}`, {
+      method: "DELETE", body: JSON.stringify({ reason }),
+    }),
+
 };
