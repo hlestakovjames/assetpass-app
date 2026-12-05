@@ -194,7 +194,7 @@ const server = http.createServer(async (request, response) => {
 
   if (url.pathname === "/api/v1/platform/governance/succession/invitations" && request.method === "GET") {
     if (!authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
-    if (key !== "app" || successionInvitationStatus !== "approved" || successionAccepted) return sendJson(response, 200, []);
+    if (key !== "app" || successionInvitationStatus !== "approved" || successionAccepted || sessions.app.globalAdminOrganizationApprovalTest) return sendJson(response, 200, []);
     return sendJson(response, 200, [{
       id: "platform-succession-test-1",
       successionType: "routine",
