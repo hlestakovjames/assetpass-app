@@ -1,7 +1,7 @@
 import http from "node:http";
 
 const sessions = {
-  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, selectedWorkspace: null, delegatedPlatformTest: false, individualWorkspaceTest: false, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
+  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, selectedWorkspace: null, delegatedPlatformTest: false, marketplaceAdministratorManagementTest: false, individualWorkspaceTest: false, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
   marketplace: { csrf: "marketplace-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, profile: null },
 };
 
@@ -42,7 +42,7 @@ function userIdentity(key) {
       href: "/organization/app-org-1",
     });
   }
-  if ((successionAccepted || sessions.app.delegatedPlatformTest) && key === "app") {
+  if ((successionAccepted || sessions.app.delegatedPlatformTest || sessions.app.marketplaceAdministratorManagementTest) && key === "app") {
     availableWorkspaces.unshift({
       type: "platform",
       label: "Platform administration",
@@ -55,12 +55,12 @@ function userIdentity(key) {
     email: "session-test@example.test",
     status: "active",
     profile: key === "app" ? sessions.app.profile : null,
-    platformRoles: key === "app" && sessions.app.delegatedPlatformTest ? ["Central Platform Administrator"] : successionAccepted && key === "app" ? ["Global Administrator"] : [],
-    platformPermissions: (successionAccepted || sessions.app.delegatedPlatformTest) && key === "app" ? ["platform.overview.view"] : [],
+    platformRoles: key === "app" && sessions.app.delegatedPlatformTest ? ["Central Platform Administrator"] : key === "app" && (successionAccepted || sessions.app.marketplaceAdministratorManagementTest) ? ["Global Administrator"] : [],
+    platformPermissions: key === "app" && sessions.app.marketplaceAdministratorManagementTest ? ["platform.overview.view", "platform.roles.read"] : (successionAccepted || sessions.app.delegatedPlatformTest) && key === "app" ? ["platform.overview.view"] : [],
     organizations: [],
     availableWorkspaces,
     defaultWorkspace: sessions[key].selectedWorkspace ?? availableWorkspaces[0] ?? null,
-    selectedWorkspace: sessions[key].selectedWorkspace ?? (key === "app" && sessions.app.delegatedPlatformTest ? availableWorkspaces.find((workspace) => workspace.type === "platform") ?? null : key === "app" && sessions.app.individualWorkspaceTest ? availableWorkspaces.find((workspace) => workspace.type === "individual") ?? null : null),
+    selectedWorkspace: sessions[key].selectedWorkspace ?? (key === "app" && (sessions.app.delegatedPlatformTest || sessions.app.marketplaceAdministratorManagementTest) ? availableWorkspaces.find((workspace) => workspace.type === "platform") ?? null : key === "app" && sessions.app.individualWorkspaceTest ? availableWorkspaces.find((workspace) => workspace.type === "individual") ?? null : null),
   };
 }
 async function readBody(request) { let body = ""; for await (const chunk of request) body += chunk; return body ? JSON.parse(body) : {}; }
@@ -76,6 +76,29 @@ let organizationInvitationStatus = "pending";
 let successionInvitationStatus = "approved";
 let successionAccepted = false;
 let foundingOwnerSuccessionStatus = "pending_acceptance";
+
+let marketplaceAdminAppointments = [];
+const marketplaceAdminPermissions = [
+  ["marketplace.overview.view", "View Marketplace administration overview"],
+  ["marketplace.listings.review", "Review Marketplace listings"],
+  ["marketplace.listings.moderate", "Moderate Marketplace listings"],
+  ["marketplace.participants.manage", "Manage Marketplace participants"],
+  ["marketplace.trust.review", "Review Marketplace trust evidence"],
+  ["marketplace.disputes.manage", "Manage Marketplace disputes"],
+  ["marketplace.policies.manage", "Manage Marketplace policies"],
+  ["marketplace.analytics.view", "View Marketplace analytics"],
+  ["marketplace.settings.manage", "Manage Marketplace settings"],
+].map(([key, name]) => ({ id: key, key, name, description: name, scope: "marketplace" }));
+function marketplaceAdminAuthorized(request, session) {
+  return authorized(request, session) && session.marketplaceAdministratorManagementTest;
+}
+function marketplaceAdminCsrfValid(request, session) {
+  return request.headers["x-csrf-token"] === session.csrf;
+}
+function sendMarketplaceAdminError(response, status, message) {
+  return sendJson(response, status, { message });
+}
+
 
 const server = http.createServer(async (request, response) => {
   const origin = request.headers.origin;
@@ -96,6 +119,7 @@ const server = http.createServer(async (request, response) => {
   if (url.pathname === "/api/v1/auth/login" && request.method === "POST") {
     const loginBody = await readBody(request);
     session.delegatedPlatformTest = key === "app" && loginBody.email === "delegated-platform-test@example.test";
+    session.marketplaceAdministratorManagementTest = key === "app" && loginBody.email === "marketplace-admin-management@example.test";
     session.individualWorkspaceTest = key === "app" && loginBody.email === "individual-workspace-test@example.test";
     session.selectedWorkspace = null;
     session.generation = 1;
@@ -146,9 +170,75 @@ const server = http.createServer(async (request, response) => {
     return response.end();
   }
 
+
+  if (url.pathname.startsWith("/api/v1/platform/marketplace-administrators")) {
+    if (key !== "app" || !marketplaceAdminAuthorized(request, session)) {
+      return sendMarketplaceAdminError(response, 403, "Global Administrator authority is required.");
+    }
+    if (url.pathname === "/api/v1/platform/marketplace-administrators/permissions" && request.method === "GET") {
+      return sendJson(response, 200, marketplaceAdminPermissions);
+    }
+    if (url.pathname === "/api/v1/platform/marketplace-administrators/candidates" && request.method === "GET") {
+      const candidates = marketplaceAdminAppointments.length ? [] : [{
+        id: "marketplace-admin-candidate-1",
+        fullName: "Marketplace Administration Test Candidate",
+        status: "active",
+        emailVerifiedAt: "2026-12-05T08:00:00.000Z",
+      }];
+      return sendJson(response, 200, candidates);
+    }
+    if (url.pathname === "/api/v1/platform/marketplace-administrators" && request.method === "GET") {
+      return sendJson(response, 200, marketplaceAdminAppointments);
+    }
+    if (url.pathname === "/api/v1/platform/marketplace-administrators" && request.method === "POST") {
+      if (!marketplaceAdminCsrfValid(request, session)) return sendMarketplaceAdminError(response, 403, "Invalid CSRF token.");
+      const body = await readBody(request);
+      if (body.userId !== "marketplace-admin-candidate-1" || !Array.isArray(body.permissionKeys) || !body.permissionKeys.length || !body.reason?.trim()) {
+        return sendMarketplaceAdminError(response, 400, "A candidate, Marketplace permissions and reason are required.");
+      }
+      if (body.permissionKeys.some((permission) => !marketplaceAdminPermissions.some((item) => item.key === permission))) {
+        return sendMarketplaceAdminError(response, 400, "Only Marketplace-scoped permissions may be assigned.");
+      }
+      const appointment = {
+        id: "marketplace-admin-appointment-1",
+        assignedAt: "2026-12-05T09:00:00.000Z",
+        reason: body.reason,
+        user: { id: "marketplace-admin-candidate-1", fullName: "Marketplace Administration Test Candidate", status: "active" },
+        permissionKeys: [...new Set(body.permissionKeys)],
+      };
+      marketplaceAdminAppointments = [appointment];
+      return sendJson(response, 201, { id: appointment.id, userId: appointment.user.id, assignedAt: appointment.assignedAt, permissionKeys: appointment.permissionKeys });
+    }
+    const permissionMatch = url.pathname.match(/^\/api\/v1\/platform\/marketplace-administrators\/([^/]+)\/permissions$/);
+    if (permissionMatch && request.method === "PUT") {
+      if (!marketplaceAdminCsrfValid(request, session)) return sendMarketplaceAdminError(response, 403, "Invalid CSRF token.");
+      const body = await readBody(request);
+      const appointment = marketplaceAdminAppointments.find((item) => item.id === permissionMatch[1]);
+      if (!appointment) return sendMarketplaceAdminError(response, 404, "Appointment not found.");
+      if (!Array.isArray(body.permissionKeys) || !body.permissionKeys.length || !body.reason?.trim()) {
+        return sendMarketplaceAdminError(response, 400, "Marketplace permissions and reason are required.");
+      }
+      if (body.permissionKeys.some((permission) => !marketplaceAdminPermissions.some((item) => item.key === permission))) {
+        return sendMarketplaceAdminError(response, 400, "Only Marketplace-scoped permissions may be assigned.");
+      }
+      appointment.permissionKeys = [...new Set(body.permissionKeys)];
+      return sendJson(response, 200, { id: appointment.id, permissionKeys: appointment.permissionKeys });
+    }
+    const appointmentMatch = url.pathname.match(/^\/api\/v1\/platform\/marketplace-administrators\/([^/]+)$/);
+    if (appointmentMatch && request.method === "DELETE") {
+      if (!marketplaceAdminCsrfValid(request, session)) return sendMarketplaceAdminError(response, 403, "Invalid CSRF token.");
+      const body = await readBody(request);
+      if (!body.reason?.trim()) return sendMarketplaceAdminError(response, 400, "A revocation reason is required.");
+      const before = marketplaceAdminAppointments.length;
+      marketplaceAdminAppointments = marketplaceAdminAppointments.filter((item) => item.id !== appointmentMatch[1]);
+      if (before === marketplaceAdminAppointments.length) return sendMarketplaceAdminError(response, 404, "Appointment not found.");
+      return sendJson(response, 200, { id: appointmentMatch[1], revoked: true });
+    }
+  }
+
   if (url.pathname === "/api/v1/platform/governance/succession/invitations" && request.method === "GET") {
     if (!authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
-    if (key !== "app" || successionInvitationStatus !== "approved" || successionAccepted) return sendJson(response, 200, []);
+    if (key !== "app" || successionInvitationStatus !== "approved" || successionAccepted || sessions.app.marketplaceAdministratorManagementTest) return sendJson(response, 200, []);
     return sendJson(response, 200, [{
       id: "platform-succession-test-1",
       successionType: "routine",

@@ -140,3 +140,7 @@ The inspected App main commit has a successful GitHub Actions CI run. This does 
 - [Frontend architecture conventions](src/ARCHITECTURE.md) — route, feature, presentation and API-client structure.
 
 Update the affected documentation, tests, route/API contracts and security notes in the same delivery unit as every source change. The owner-approved six-phase roadmap remains authoritative; Phase 1 is Identity and Organisational Management and must not absorb Phase 2 asset-lifecycle implementation.
+
+
+## Marketplace Administrator management — current-main integration
+The Roles & permissions workspace exposes a separate Marketplace Administrator appointment surface. The current App route boundary remains in place, and the Global Administrator must have the effective `platform.roles.read` permission resolved by the Backend identity contract. Appointment, permission replacement and revocation use the Backend Marketplace Administrator API; only Marketplace-scoped permissions are selectable. This branch adds browser coverage for the appointment lifecycle, invalid permission scope, CSRF and non-Global-Administrator access. The Backend remains the authorization and audit enforcement point.
