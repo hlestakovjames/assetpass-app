@@ -6,9 +6,11 @@ import { useAuth } from "@/features/authentication/auth-provider";
 
 export function PlatformPermissionBoundary({
   requiredPermissions,
+  allowGlobalAdministrator = false,
   children,
 }: {
   requiredPermissions: string[];
+  allowGlobalAdministrator?: boolean;
   children: ReactNode;
 }) {
   const { user, status } = useAuth();
@@ -22,7 +24,9 @@ export function PlatformPermissionBoundary({
   }
 
   const permissions = user?.platformPermissions ?? [];
-  const allowed = requiredPermissions.every((permission) => permissions.includes(permission));
+  const isGlobalAdministrator = user?.platformRoles.includes("Global Administrator") ?? false;
+  const allowed = (allowGlobalAdministrator && isGlobalAdministrator)
+    || requiredPermissions.every((permission) => permissions.includes(permission));
 
   if (!allowed) {
     return (
