@@ -13,17 +13,14 @@ try {
       method: "POST",
       credentials: "include",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: "session-test@example.test", password: "test-only-password" }),
+      body: JSON.stringify({ email: "global-admin-organization-approval@example.test", password: "test-only-password" }),
     });
     return { status: response.status, body: await response.json() };
   });
   assert.equal(login.status, 200, "test account login must succeed");
 
-  // This mock identity becomes Global Administrator after accepting its
-  // protected succession invitation, while retaining only platform.overview.view.
-  await page.goto(origin + "/organization/overview", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Review and accept" }).click();
-  await page.waitForURL("**/platform/overview");
+  // The isolated mock identity is already a Global Administrator and has
+  // only platform.overview.view; it does not mutate succession workflow state.
 
   await page.goto(origin + "/platform/organizations", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Organization management" }).waitFor();
