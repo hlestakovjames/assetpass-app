@@ -42,7 +42,7 @@ function userIdentity(key) {
       href: "/organization/app-org-1",
     });
   }
-  if ((successionAccepted || sessions.app.delegatedPlatformTest) && key === "app") {
+  if ((successionAccepted || sessions.app.delegatedPlatformTest || sessions.app.marketplaceAdministratorManagementTest) && key === "app") {
     availableWorkspaces.unshift({
       type: "platform",
       label: "Platform administration",
