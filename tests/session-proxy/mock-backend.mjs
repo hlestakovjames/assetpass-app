@@ -146,6 +146,51 @@ const server = http.createServer(async (request, response) => {
     return response.end();
   }
 
+  if (url.pathname === "/api/v1/platform/organizations" && request.method === "GET") {
+    if (key !== "app" || !authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    return sendJson(response, 200, [{
+      id: "platform-org-pending-1",
+      displayName: "Global Administrator Approval Test",
+      legalName: "Global Administrator Approval Test Limited",
+      category: "company",
+      registrationNumber: "TEST-ORG-001",
+      contactEmail: "organization@example.test",
+      contactPhone: null,
+      countryCode: "KE",
+      county: "Nairobi",
+      city: "Nairobi",
+      status: "pending_review",
+      createdAt: "2026-12-05T08:00:00.000Z",
+      reviewedAt: null,
+      decisionNote: null
+    }]);
+  }
+
+  if (url.pathname === "/api/v1/platform/organizations/platform-org-pending-1/status" && request.method === "PATCH") {
+    if (key !== "app" || !authorized(request, session)
+      || request.headers["x-csrf-token"] !== session.csrf) {
+      return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    }
+    const body = await readBody(request);
+    if (body.status !== "active") return sendJson(response, 400, { message: "Expected an approval decision." });
+    return sendJson(response, 200, {
+      id: "platform-org-pending-1",
+      displayName: "Global Administrator Approval Test",
+      legalName: "Global Administrator Approval Test Limited",
+      category: "company",
+      registrationNumber: "TEST-ORG-001",
+      contactEmail: "organization@example.test",
+      contactPhone: null,
+      countryCode: "KE",
+      county: "Nairobi",
+      city: "Nairobi",
+      status: "active",
+      createdAt: "2026-12-05T08:00:00.000Z",
+      reviewedAt: "2026-12-05T09:00:00.000Z",
+      decisionNote: null
+    });
+  }
+
   if (url.pathname === "/api/v1/platform/governance/succession/invitations" && request.method === "GET") {
     if (!authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
     if (key !== "app" || successionInvitationStatus !== "approved" || successionAccepted) return sendJson(response, 200, []);
