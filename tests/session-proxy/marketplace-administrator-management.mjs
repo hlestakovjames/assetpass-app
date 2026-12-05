@@ -29,7 +29,7 @@ try {
 
   const candidateCard = page.getByRole("button", { name: /Marketplace Administration Test Candidate/ });
   await candidateCard.waitFor();
-  await page.getByText("Review Marketplace listings", { exact: true }).click();
+  await page.locator("label").filter({ hasText: "marketplace.listings.review" }).last().locator("input[type=checkbox]").check();
   await page.getByLabel("Reason for permission change").fill("Expand test appointment to listing review.");
   await page.getByRole("button", { name: "Save Marketplace permissions" }).click();
   await page.getByText("Marketplace permissions updated and audited.").waitFor();
