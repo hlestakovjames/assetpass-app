@@ -60,7 +60,7 @@ function userIdentity(key) {
     organizations: [],
     availableWorkspaces,
     defaultWorkspace: sessions[key].selectedWorkspace ?? availableWorkspaces[0] ?? null,
-    selectedWorkspace: sessions[key].selectedWorkspace ?? (key === "app" && sessions.app.delegatedPlatformTest ? availableWorkspaces.find((workspace) => workspace.type === "platform") ?? null : key === "app" && sessions.app.individualWorkspaceTest ? availableWorkspaces.find((workspace) => workspace.type === "individual") ?? null : null),
+    selectedWorkspace: sessions[key].selectedWorkspace ?? (key === "app" && (sessions.app.delegatedPlatformTest || sessions.app.globalAdminOrganizationApprovalTest) ? availableWorkspaces.find((workspace) => workspace.type === "platform") ?? null : key === "app" && sessions.app.individualWorkspaceTest ? availableWorkspaces.find((workspace) => workspace.type === "individual") ?? null : null),
   };
 }
 async function readBody(request) { let body = ""; for await (const chunk of request) body += chunk; return body ? JSON.parse(body) : {}; }
