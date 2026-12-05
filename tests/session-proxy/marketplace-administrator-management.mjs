@@ -19,9 +19,16 @@ async function login(email) {
 }
 
 try {
-  await page.goto(origin + "/session-probe.html", { waitUntil: "load" });
-  const loginResult = await login("marketplace-admin-management@example.test");
-  assert.equal(loginResult.status, 200, "isolated Global Administrator test login must succeed");
+  await page.goto(origin + "/login", { waitUntil: "networkidle" });
+  await page.getByLabel("Email address", { exact: true }).fill("marketplace-admin-management@example.test");
+  await page.getByLabel("Password", { exact: true }).fill("test-only-password");
+  const loginResponse = page.waitForResponse((response) =>
+    response.url().endsWith("/api/v1/auth/login") && response.request().method() === "POST",
+  );
+  await page.getByRole("button", { name: "Sign in to AssetPass" }).click();
+  const loginPayload = await (await loginResponse).json();
+  assert.equal(typeof loginPayload.accessToken, "string", "isolated Global Administrator login must return an access token");
+  await page.waitForURL((url) => url.pathname !== "/login", { timeout: 15000 });
 
   await page.goto(origin + "/platform/roles-permissions", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Roles & permissions" }).waitFor();
@@ -49,31 +56,41 @@ try {
     const response = await fetch("/api/v1/auth/csrf", { credentials: "include" });
     return (await response.json()).csrfToken;
   });
-  const missingCsrf = await page.evaluate(async () => {
+  const accessToken = loginPayload.accessToken;
+  const missingCsrf = await page.evaluate(async (token) => {
     const response = await fetch("/api/v1/platform/marketplace-administrators", {
       method: "POST", credentials: "include",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
       body: JSON.stringify({ userId: "marketplace-admin-candidate-1", permissionKeys: ["marketplace.overview.view"], reason: "Missing CSRF test" }),
     });
     return response.status;
-  });
+  }, accessToken);
   assert.equal(missingCsrf, 403, "mutating appointment API must reject a request without CSRF");
 
-  const invalidScope = await page.evaluate(async (token) => {
+  const invalidScope = await page.evaluate(async ({ token, csrfToken }) => {
     const response = await fetch("/api/v1/platform/marketplace-administrators", {
       method: "POST", credentials: "include",
-      headers: { "content-type": "application/json", "x-csrf-token": token },
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "x-csrf-token": csrfToken },
       body: JSON.stringify({ userId: "marketplace-admin-candidate-1", permissionKeys: ["platform.overview.view"], reason: "Invalid scope test" }),
     });
     return response.status;
-  }, csrf);
+  }, { token: accessToken, csrfToken: csrf });
   assert.equal(invalidScope, 400, "Marketplace appointment API must reject platform-scoped permissions");
 
-  await login("ordinary-session-test@example.test");
-  const unauthorized = await page.evaluate(async () => {
-    const response = await fetch("/api/v1/platform/marketplace-administrators", { credentials: "include" });
-    return response.status;
+  const ordinaryLogin = await page.evaluate(async () => {
+    const response = await fetch("/api/v1/auth/login", {
+      method: "POST", credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "ordinary-session-test@example.test", password: "test-only-password" }),
+    });
+    return response.json();
   });
+  const unauthorized = await page.evaluate(async (token) => {
+    const response = await fetch("/api/v1/platform/marketplace-administrators", {
+      credentials: "include", headers: { authorization: `Bearer ${token}` },
+    });
+    return response.status;
+  }, ordinaryLogin.accessToken);
   assert.equal(unauthorized, 403, "non-Global-Administrator must not access Marketplace Administrator management");
 
   process.stdout.write("PASS: Global Administrator can appoint, replace Marketplace permissions and revoke; API rejects missing CSRF, non-Marketplace permission scope and non-Global-Administrator access.\n");
