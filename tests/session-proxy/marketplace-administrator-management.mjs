@@ -6,18 +6,6 @@ const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();
 const page = await context.newPage();
 
-async function login(email) {
-  return page.evaluate(async (address) => {
-    const response = await fetch("/api/v1/auth/login", {
-      method: "POST",
-      credentials: "include",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: address, password: "test-only-password" }),
-    });
-    return { status: response.status, body: await response.json() };
-  }, email);
-}
-
 try {
   await page.goto(origin + "/login", { waitUntil: "networkidle" });
   await page.getByLabel("Email address", { exact: true }).fill("marketplace-admin-management@example.test");
