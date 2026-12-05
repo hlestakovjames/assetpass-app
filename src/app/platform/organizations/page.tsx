@@ -5,7 +5,7 @@ export const instant = false;
 
 export default function OrganizationsPage() {
   return (
-    <PlatformPermissionBoundary requiredPermissions={["platform.organizations.read"]}>
+    <PlatformPermissionBoundary requiredPermissions={["platform.organizations.read"]} allowGlobalAdministrator>
       <OrganizationManagement />
     </PlatformPermissionBoundary>
   );
