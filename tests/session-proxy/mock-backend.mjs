@@ -42,7 +42,7 @@ function userIdentity(key) {
       href: "/organization/app-org-1",
     });
   }
-  if ((successionAccepted || sessions.app.delegatedPlatformTest || sessions.app.globalAdminOrganizationApprovalTest) && key === "app") {
+  if ((successionAccepted || sessions.app.delegatedPlatformTest || sessions.app.globalAdminOrganizationApprovalTest || marketplaceAdministratorManagementTest) && key === "app") {
     availableWorkspaces.unshift({
       type: "platform",
       label: "Platform administration",
@@ -55,8 +55,8 @@ function userIdentity(key) {
     email: "session-test@example.test",
     status: "active",
     profile: key === "app" ? sessions.app.profile : null,
-    platformRoles: key === "app" && sessions.app.delegatedPlatformTest ? ["Central Platform Administrator"] : key === "app" && (successionAccepted || sessions.app.globalAdminOrganizationApprovalTest) ? ["Global Administrator"] : [],
-    platformPermissions: (successionAccepted || sessions.app.delegatedPlatformTest || sessions.app.globalAdminOrganizationApprovalTest) && key === "app" ? ["platform.overview.view"] : [],
+    platformRoles: key === "app" && sessions.app.delegatedPlatformTest ? ["Central Platform Administrator"] : key === "app" && (successionAccepted || sessions.app.globalAdminOrganizationApprovalTest || marketplaceAdministratorManagementTest) ? ["Global Administrator"] : [],
+    platformPermissions: key === "app" && marketplaceAdministratorManagementTest ? ["platform.overview.view", "platform.roles.read"] : (successionAccepted || sessions.app.delegatedPlatformTest || sessions.app.globalAdminOrganizationApprovalTest) && key === "app" ? ["platform.overview.view"] : [],
     organizations: [],
     availableWorkspaces,
     defaultWorkspace: sessions[key].selectedWorkspace ?? availableWorkspaces[0] ?? null,
@@ -77,6 +77,9 @@ let organizationEvidenceReviewStatus = "pending_review";
 let successionInvitationStatus = "approved";
 let successionAccepted = false;
 let foundingOwnerSuccessionStatus = "pending_acceptance";
+let marketplaceAdministratorManagementTest = false;
+let marketplaceAdministratorAppointment = null;
+let marketplaceAdministratorPermissionKeys = ["marketplace.overview.view"];
 
 const server = http.createServer(async (request, response) => {
   const origin = request.headers.origin;
@@ -98,6 +101,9 @@ const server = http.createServer(async (request, response) => {
     const loginBody = await readBody(request);
     session.delegatedPlatformTest = key === "app" && loginBody.email === "delegated-platform-test@example.test";
     session.globalAdminOrganizationApprovalTest = key === "app" && loginBody.email === "global-admin-organization-approval@example.test";
+    marketplaceAdministratorManagementTest = key === "app" && loginBody.email === "marketplace-admin-management-test@example.test";
+    marketplaceAdministratorAppointment = null;
+    marketplaceAdministratorPermissionKeys = ["marketplace.overview.view"];
     session.individualWorkspaceTest = key === "app" && loginBody.email === "individual-workspace-test@example.test";
     session.selectedWorkspace = null;
     session.generation = 1;
@@ -365,6 +371,55 @@ const server = http.createServer(async (request, response) => {
       organizationId: "app-org-1",
       status: "active",
     });
+  }
+
+
+  if (key === "app" && marketplaceAdministratorManagementTest && authorized(request, session)) {
+    if (url.pathname === "/api/v1/platform/role-candidates" && request.method === "GET") return sendJson(response, 200, []);
+    if (url.pathname === "/api/v1/platform/roles" && request.method === "GET") return sendJson(response, 200, [
+      { role: "Global Administrator", level: 1, description: "Protected platform authority." },
+      { role: "Central Platform Administrator", level: 2, description: "Delegated platform administration." }
+    ]);
+    if (url.pathname === "/api/v1/platform/role-assignments" && request.method === "GET") return sendJson(response, 200, []);
+    if (url.pathname === "/api/v1/platform/permissions" && request.method === "GET") return sendJson(response, 200, [
+      { id: "platform-permission-overview", key: "platform.overview.view", name: "Platform overview", description: "View platform overview.", scope: "platform" },
+      { id: "platform-permission-roles", key: "platform.roles.read", name: "Manage roles", description: "Read platform roles.", scope: "platform" },
+      { id: "marketplace-permission-overview", key: "marketplace.overview.view", name: "Marketplace overview", description: "View Marketplace overview.", scope: "marketplace" },
+      { id: "marketplace-permission-review", key: "marketplace.listings.review", name: "Review listings", description: "Review Marketplace listings.", scope: "marketplace" }
+    ]);
+    if (url.pathname === "/api/v1/platform/marketplace-administrators/candidates" && request.method === "GET") return sendJson(response, 200,
+      marketplaceAdministratorAppointment ? [] : [{ id: "marketplace-admin-candidate-1", fullName: "Marketplace Test Administrator", status: "active", emailVerifiedAt: "2026-12-01T10:00:00.000Z" }]
+    );
+    if (url.pathname === "/api/v1/platform/marketplace-administrators/permissions" && request.method === "GET") return sendJson(response, 200, [
+      { id: "marketplace-permission-overview", key: "marketplace.overview.view", name: "Marketplace overview", description: "View Marketplace overview.", scope: "marketplace" },
+      { id: "marketplace-permission-review", key: "marketplace.listings.review", name: "Review listings", description: "Review Marketplace listings.", scope: "marketplace" }
+    ]);
+    if (url.pathname === "/api/v1/platform/marketplace-administrators" && request.method === "GET") return sendJson(response, 200,
+      marketplaceAdministratorAppointment ? [{ ...marketplaceAdministratorAppointment, permissionKeys: marketplaceAdministratorPermissionKeys }] : []
+    );
+    if (url.pathname === "/api/v1/platform/marketplace-administrators" && request.method === "POST") {
+      if (request.headers["x-csrf-token"] !== session.csrf) return sendJson(response, 403, { message: "Invalid test CSRF token." });
+      const body = await readBody(request);
+      if (body.userId !== "marketplace-admin-candidate-1" || !Array.isArray(body.permissionKeys) || !body.permissionKeys.length || !body.reason?.trim()) return sendJson(response, 400, { message: "Invalid appointment payload." });
+      marketplaceAdministratorPermissionKeys = [...body.permissionKeys];
+      marketplaceAdministratorAppointment = { id: "marketplace-admin-appointment-1", assignedAt: "2026-12-06T10:00:00.000Z", reason: body.reason, user: { id: "marketplace-admin-candidate-1", fullName: "Marketplace Test Administrator", status: "active" } };
+      return sendJson(response, 201, { id: marketplaceAdministratorAppointment.id, userId: "marketplace-admin-candidate-1", assignedAt: marketplaceAdministratorAppointment.assignedAt, permissionKeys: marketplaceAdministratorPermissionKeys });
+    }
+    if (url.pathname === "/api/v1/platform/marketplace-administrators/marketplace-admin-appointment-1/permissions" && request.method === "PUT") {
+      if (request.headers["x-csrf-token"] !== session.csrf) return sendJson(response, 403, { message: "Invalid test CSRF token." });
+      const body = await readBody(request);
+      if (!marketplaceAdministratorAppointment || !Array.isArray(body.permissionKeys) || !body.permissionKeys.length || !body.reason?.trim()) return sendJson(response, 400, { message: "Invalid permission replacement payload." });
+      marketplaceAdministratorPermissionKeys = [...body.permissionKeys];
+      return sendJson(response, 200, { id: marketplaceAdministratorAppointment.id, permissionKeys: marketplaceAdministratorPermissionKeys });
+    }
+    if (url.pathname === "/api/v1/platform/marketplace-administrators/marketplace-admin-appointment-1" && request.method === "DELETE") {
+      if (request.headers["x-csrf-token"] !== session.csrf) return sendJson(response, 403, { message: "Invalid test CSRF token." });
+      const body = await readBody(request);
+      if (!marketplaceAdministratorAppointment || !body.reason?.trim()) return sendJson(response, 400, { message: "A revocation reason is required." });
+      marketplaceAdministratorAppointment = null;
+      marketplaceAdministratorPermissionKeys = [];
+      return sendJson(response, 200, { id: "marketplace-admin-appointment-1", revoked: true });
+    }
   }
 
   return sendJson(response, 404, { message: "Unknown test endpoint." });
