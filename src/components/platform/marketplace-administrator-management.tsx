@@ -13,6 +13,8 @@ type Appointment = {
 };
 
 export function MarketplaceAdministratorManagement() {
+  const { user } = useAuth();
+  const isGlobalAdministrator = user?.platformRoles.includes("Global Administrator") ?? false;
   const [candidates, setCandidates] = useState<PlatformRoleCandidate[]>([]);
   const [permissions, setPermissions] = useState<PlatformPermission[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -68,7 +70,7 @@ export function MarketplaceAdministratorManagement() {
       }
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [isGlobalAdministrator]);
+  }, [user]);
 
 
   function toggle(current: string[], setter: (next: string[]) => void, key: string, checked: boolean) {
