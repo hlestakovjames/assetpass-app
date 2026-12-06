@@ -1,7 +1,7 @@
 import http from "node:http";
 
 const sessions = {
-  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, selectedWorkspace: null, delegatedPlatformTest: false, individualWorkspaceTest: false, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
+  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, selectedWorkspace: null, delegatedPlatformTest: false, globalAdminOrganizationApprovalTest: false, individualWorkspaceTest: false, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
   marketplace: { csrf: "marketplace-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, profile: null },
 };
 
@@ -42,7 +42,7 @@ function userIdentity(key) {
       href: "/organization/app-org-1",
     });
   }
-  if ((successionAccepted || sessions.app.delegatedPlatformTest) && key === "app") {
+  if ((successionAccepted || sessions.app.delegatedPlatformTest || sessions.app.globalAdminOrganizationApprovalTest) && key === "app") {
     availableWorkspaces.unshift({
       type: "platform",
       label: "Platform administration",
@@ -55,12 +55,12 @@ function userIdentity(key) {
     email: "session-test@example.test",
     status: "active",
     profile: key === "app" ? sessions.app.profile : null,
-    platformRoles: key === "app" && sessions.app.delegatedPlatformTest ? ["Central Platform Administrator"] : successionAccepted && key === "app" ? ["Global Administrator"] : [],
-    platformPermissions: (successionAccepted || sessions.app.delegatedPlatformTest) && key === "app" ? ["platform.overview.view"] : [],
+    platformRoles: key === "app" && sessions.app.delegatedPlatformTest ? ["Central Platform Administrator"] : key === "app" && (successionAccepted || sessions.app.globalAdminOrganizationApprovalTest) ? ["Global Administrator"] : [],
+    platformPermissions: (successionAccepted || sessions.app.delegatedPlatformTest || sessions.app.globalAdminOrganizationApprovalTest) && key === "app" ? ["platform.overview.view"] : [],
     organizations: [],
     availableWorkspaces,
     defaultWorkspace: sessions[key].selectedWorkspace ?? availableWorkspaces[0] ?? null,
-    selectedWorkspace: sessions[key].selectedWorkspace ?? (key === "app" && sessions.app.delegatedPlatformTest ? availableWorkspaces.find((workspace) => workspace.type === "platform") ?? null : key === "app" && sessions.app.individualWorkspaceTest ? availableWorkspaces.find((workspace) => workspace.type === "individual") ?? null : null),
+    selectedWorkspace: sessions[key].selectedWorkspace ?? (key === "app" && (sessions.app.delegatedPlatformTest || sessions.app.globalAdminOrganizationApprovalTest) ? availableWorkspaces.find((workspace) => workspace.type === "platform") ?? null : key === "app" && sessions.app.individualWorkspaceTest ? availableWorkspaces.find((workspace) => workspace.type === "individual") ?? null : null),
   };
 }
 async function readBody(request) { let body = ""; for await (const chunk of request) body += chunk; return body ? JSON.parse(body) : {}; }
@@ -96,6 +96,7 @@ const server = http.createServer(async (request, response) => {
   if (url.pathname === "/api/v1/auth/login" && request.method === "POST") {
     const loginBody = await readBody(request);
     session.delegatedPlatformTest = key === "app" && loginBody.email === "delegated-platform-test@example.test";
+    session.globalAdminOrganizationApprovalTest = key === "app" && loginBody.email === "global-admin-organization-approval@example.test";
     session.individualWorkspaceTest = key === "app" && loginBody.email === "individual-workspace-test@example.test";
     session.selectedWorkspace = null;
     session.generation = 1;
@@ -146,9 +147,54 @@ const server = http.createServer(async (request, response) => {
     return response.end();
   }
 
+  if (url.pathname === "/api/v1/platform/organizations" && request.method === "GET") {
+    if (key !== "app" || !authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    return sendJson(response, 200, [{
+      id: "platform-org-pending-1",
+      displayName: "Global Administrator Approval Test",
+      legalName: "Global Administrator Approval Test Limited",
+      category: "company",
+      registrationNumber: "TEST-ORG-001",
+      contactEmail: "organization@example.test",
+      contactPhone: null,
+      countryCode: "KE",
+      county: "Nairobi",
+      city: "Nairobi",
+      status: "pending_review",
+      createdAt: "2026-12-05T08:00:00.000Z",
+      reviewedAt: null,
+      decisionNote: null
+    }]);
+  }
+
+  if (url.pathname === "/api/v1/platform/organizations/platform-org-pending-1/status" && request.method === "PATCH") {
+    if (key !== "app" || !authorized(request, session)
+      || request.headers["x-csrf-token"] !== session.csrf) {
+      return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    }
+    const body = await readBody(request);
+    if (body.status !== "active") return sendJson(response, 400, { message: "Expected an approval decision." });
+    return sendJson(response, 200, {
+      id: "platform-org-pending-1",
+      displayName: "Global Administrator Approval Test",
+      legalName: "Global Administrator Approval Test Limited",
+      category: "company",
+      registrationNumber: "TEST-ORG-001",
+      contactEmail: "organization@example.test",
+      contactPhone: null,
+      countryCode: "KE",
+      county: "Nairobi",
+      city: "Nairobi",
+      status: "active",
+      createdAt: "2026-12-05T08:00:00.000Z",
+      reviewedAt: "2026-12-05T09:00:00.000Z",
+      decisionNote: null
+    });
+  }
+
   if (url.pathname === "/api/v1/platform/governance/succession/invitations" && request.method === "GET") {
     if (!authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
-    if (key !== "app" || successionInvitationStatus !== "approved" || successionAccepted) return sendJson(response, 200, []);
+    if (key !== "app" || successionInvitationStatus !== "approved" || successionAccepted || sessions.app.globalAdminOrganizationApprovalTest) return sendJson(response, 200, []);
     return sendJson(response, 200, [{
       id: "platform-succession-test-1",
       successionType: "routine",

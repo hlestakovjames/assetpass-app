@@ -10,7 +10,10 @@ const ORGANIZATION_DIRECTORY_RESOURCE_ID = "00000000-0000-4000-8000-000000000002
 export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: boolean }) {
   const { user } = useAuth();
   const isGlobalAdministrator = user?.platformRoles.includes("Global Administrator") ?? false;
-  const canReviewOrganizations = Boolean(
+  // The backend PlatformPermissionGuard grants Global Administrators all registered
+  // platform operational permissions. Keep the UI consistent with that authority;
+  // the API remains the enforcement point for every decision.
+  const canReviewOrganizations = isGlobalAdministrator || Boolean(
     user?.platformPermissions.includes("platform.organizations.read") &&
     user.platformPermissions.includes("platform.organizations.review"),
   );
