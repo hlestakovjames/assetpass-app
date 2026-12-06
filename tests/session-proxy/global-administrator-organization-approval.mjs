@@ -27,7 +27,7 @@ try {
   const evidenceButton = page.getByRole("button", { name: "Evidence" });
   await evidenceButton.waitFor({ state: "visible" });
   await evidenceButton.click();
-  await page.getByRole("heading", { name: "Global Administrator evidence review" }).waitFor();
+  await page.getByRole("heading", { name: "Evidence · Global Administrator Approval Test" }).waitFor();
   await page.getByText("representative authority", { exact: true }).waitFor();
   assert.equal(await page.getByText("Not yet accepted").count(), 1, "representative-authority evidence should be pending review");
   assert.equal(await page.getByText("Purpose-bound private evidence access").count(), 0, "Global Administrator must not be routed through a second-person access grant");
