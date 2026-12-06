@@ -86,7 +86,7 @@ The repository intentionally contains a mixture of implemented flows, prototype 
 - the organisation demo provider/data must not be mistaken for authoritative backend records;
 - some Individual, Organisation and Platform module destinations remain static integration-pending pages;
 - Marketplace listing, offer, transaction, payment, agreement and fulfilment records are not owned by this App;
-- the App's Marketplace Administrator appointment-management UI remains in an open feature PR and is not yet a merged mainline capability;
+- the Global Administrator Marketplace Administrator appointment-management UI is being integrated in a dedicated feature branch and is not yet a merged mainline capability;
 - public Marketplace discovery belongs to the separate Marketplace repository.
 
 ## Local development
