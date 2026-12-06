@@ -46,6 +46,7 @@ try {
   await page.getByRole("button", { name: "Accept" }).click();
   assert.equal((await evidenceDecision).status(), 200, "Global Administrator evidence decision must succeed");
   await page.getByText("Accepted", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Close" }).click();
 
   const approve = page.getByRole("button", { name: "Approve" });
   await approve.waitFor({ state: "visible" });
