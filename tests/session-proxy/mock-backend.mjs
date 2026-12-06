@@ -73,6 +73,7 @@ function authorized(request, session) {
   return accepted;
 }
 let organizationInvitationStatus = "pending";
+let organizationEvidenceReviewStatus = "pending_review";
 let successionInvitationStatus = "approved";
 let successionAccepted = false;
 let foundingOwnerSuccessionStatus = "pending_acceptance";
@@ -165,6 +166,54 @@ const server = http.createServer(async (request, response) => {
       reviewedAt: null,
       decisionNote: null
     }]);
+  }
+
+  if (url.pathname === "/api/v1/platform/organizations/platform-org-pending-1/evidence" && request.method === "GET") {
+    if (key !== "app" || !authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    return sendJson(response, 200, {
+      applicationId: "platform-org-application-1",
+      requiredEvidenceTypes: ["representative_authority"],
+      evidence: [{
+        id: "platform-org-evidence-1",
+        evidenceType: "representative_authority",
+        originalFileName: "representative-authority.pdf",
+        contentType: "application/pdf",
+        fileSizeBytes: 1024,
+        uploadStatus: "uploaded",
+        reviewStatus: organizationEvidenceReviewStatus,
+        uploadedAt: "2026-12-05T08:05:00.000Z",
+        reviewedAt: organizationEvidenceReviewStatus === "accepted" ? "2026-12-05T09:00:00.000Z" : null,
+        reviewedByUserId: organizationEvidenceReviewStatus === "accepted" ? "shared-session-test-user" : null,
+        reviewerNotes: null
+      }]
+    });
+  }
+
+  if (url.pathname === "/api/v1/platform/organizations/platform-org-pending-1/evidence/platform-org-evidence-1/download-url" && request.method === "GET") {
+    if (key !== "app" || !authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
+    return sendJson(response, 200, {
+      downloadUrl: "https://storage.example.test/representative-authority.pdf",
+      expiresAt: "2026-12-05T09:05:00.000Z"
+    });
+  }
+
+  if (url.pathname === "/api/v1/platform/organizations/platform-org-pending-1/evidence/platform-org-evidence-1/review" && request.method === "PATCH") {
+    if (key !== "app" || !authorized(request, session) || request.headers["x-csrf-token"] !== session.csrf) {
+      return sendJson(response, 403, { message: "Invalid test session or CSRF token." });
+    }
+    const body = await readBody(request);
+    if (body.decision !== "accepted" && body.decision !== "rejected") return sendJson(response, 400, { message: "Expected an evidence decision." });
+    if (body.decision === "rejected" && !body.note?.trim()) return sendJson(response, 400, { message: "A rejection reason is required." });
+    organizationEvidenceReviewStatus = body.decision;
+    return sendJson(response, 200, {
+      id: "platform-org-evidence-1",
+      evidenceType: "representative_authority",
+      originalFileName: "representative-authority.pdf",
+      uploadStatus: "uploaded",
+      reviewStatus: organizationEvidenceReviewStatus,
+      reviewedAt: "2026-12-05T09:00:00.000Z",
+      reviewerNotes: body.note ?? null
+    });
   }
 
   if (url.pathname === "/api/v1/platform/organizations/platform-org-pending-1/status" && request.method === "PATCH") {
