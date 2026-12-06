@@ -114,7 +114,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
   }, [isGlobalAdministrator, directoryAuthorized, directoryAccessRequest?.expiresAt]);
 
   useEffect(() => {
-    if (!evidenceBundle || !accessRequest?.expiresAt) return;
+    if (isGlobalAdministrator || !evidenceBundle || !accessRequest?.expiresAt) return;
     const remaining = Date.parse(accessRequest.expiresAt) - Date.now();
     const timeout = window.setTimeout(() => {
       setEvidenceBundle(null);
@@ -122,7 +122,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
       setEvidenceError("Your approved evidence access has expired. Request a new grant to continue.");
     }, Math.max(remaining, 0));
     return () => window.clearTimeout(timeout);
-  }, [evidenceBundle, accessRequest?.expiresAt]);
+  }, [isGlobalAdministrator, evidenceBundle, accessRequest?.expiresAt]);
 
   const filtered = useMemo(() => organizations.filter((organization) => {
     const matchesStatus = statusFilter === "all" || organization.status === statusFilter;
@@ -195,6 +195,20 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
     setAccessPurpose("legal_compliance");
     setAccessDuration(15);
     setError("");
+    if (isGlobalAdministrator) {
+      // The Global Administrator reviews the organisation's submitted evidence
+      // directly as part of the single approval workflow; no second-person grant
+      // request or independent security approval is required.
+      setEvidenceLoading(true);
+      try {
+        setEvidenceBundle(await platformApi.organizationEvidence(organization.id));
+      } catch (e) {
+        setEvidenceError(e instanceof Error ? e.message : "Unable to load organisation evidence.");
+      } finally {
+        setEvidenceLoading(false);
+      }
+      return;
+    }
     try {
       const requests = await platformApi.mySensitiveAccessRequests();
       setAccessRequest(requests.find((item) => item.organizationId === organization.id) ?? null);
@@ -431,6 +445,12 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
                   )}
                 </section>
                 <p className="text-xs leading-5 text-slate-500">Approving an organisation remains blocked until every required evidence category is accepted. Evidence review does not grant asset, custody or Marketplace listing permissions.</p>
+              </div>
+            ) : isGlobalAdministrator ? (
+              <div className="mt-6 rounded-xl border border-teal-200 bg-teal-50/40 p-5">
+                <h3 className="font-semibold text-slate-900">Global Administrator evidence review</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">Review the required organisation evidence here as part of the same organisation-approval decision. No second-person evidence-access approval is required. Every access and evidence decision is audited.</p>
+                <button disabled={evidenceLoading} onClick={() => void loadEvidence()} className="mt-4 rounded-lg border border-teal-300 px-4 py-2.5 text-xs font-semibold text-teal-800 disabled:opacity-50">Load evidence</button>
               </div>
             ) : (
               <div className="mt-6 rounded-xl border border-violet-200 bg-violet-50/40 p-5">
