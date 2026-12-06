@@ -146,6 +146,10 @@ export const platformApi = {
       method: 'PATCH',
       body: JSON.stringify({ decision, note }),
     }),
+  reconsiderRejectedOrganization: (id: string, reason: string) =>
+    request<PlatformOrganization>(`/platform/organizations/${id}/reconsider-approval`, {
+      method: "POST", body: JSON.stringify({ reason }),
+    }),
   reviewOrganization: (id: string, status: OrganizationStatus, note?: string) =>
     request<PlatformOrganization>(`/platform/organizations/${id}/status`, {
       method: "PATCH",

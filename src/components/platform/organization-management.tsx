@@ -183,6 +183,22 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
     }
   }
 
+  async function reconsiderRejected(organization: PlatformOrganization) {
+    if (!isGlobalAdministrator) return;
+    const reason = window.prompt("Explain why this rejected registration is being reconsidered and approved:")?.trim();
+    if (!reason || reason.length < 5) return;
+    setBusyId(organization.id);
+    setError("");
+    try {
+      const updated = await platformApi.reconsiderRejectedOrganization(organization.id, reason);
+      setOrganizations((current) => current.map((item) => item.id === updated.id ? updated : item));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to reconsider this rejected registration.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
   async function openEvidence(organization: PlatformOrganization) {
     setEvidenceOrganization(organization);
     setEvidenceBundle(null);
@@ -380,6 +396,7 @@ export function OrganizationManagement({ pendingOnly = false }: { pendingOnly?: 
                     <td className="px-3 py-4"><div className="flex flex-wrap gap-2">
                       {canReviewOrganizations && <button disabled={busyId === organization.id} onClick={() => void openEvidence(organization)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Evidence</button>}
                       {canReviewOrganizations && organization.status === "pending_review" && <><button disabled={busyId === organization.id} onClick={() => void changeStatus(organization, "active")} className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Approve</button><button disabled={busyId === organization.id} onClick={() => void changeStatus(organization, "rejected")} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50">Reject</button></>}
+                      {isGlobalAdministrator && organization.status === "rejected" && <button disabled={busyId === organization.id} onClick={() => void reconsiderRejected(organization)} className="rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Reconsider &amp; approve</button>}
                       {canReviewOrganizations && organization.status === "active" && <button disabled={busyId === organization.id} onClick={() => void changeStatus(organization, "suspended")} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50">Suspend</button>}
                       {canReviewOrganizations && organization.status === "suspended" && <button disabled={busyId === organization.id} onClick={() => void changeStatus(organization, "active")} className="rounded-lg border border-teal-300 px-3 py-2 text-xs font-semibold text-teal-700 disabled:opacity-50">Reactivate</button>}
                     </div></td>
