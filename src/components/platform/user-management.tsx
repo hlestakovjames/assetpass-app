@@ -127,6 +127,16 @@ export function UserManagement() {
 
   const verificationRequiredCount = users.filter((user) => user.emailVerificationRequired && !user.emailVerifiedAt).length;
   const legacyUnverifiedCount = users.filter((user) => !user.emailVerificationRequired && !user.emailVerifiedAt).length;
+  // Legacy pending organisation-evidence requests from the Global Administrator
+  // predate standing evidence-review authority. Keep them in the backend audit
+  // history, but do not present them as awaiting a second approver.
+  const visiblePendingAccessRequests = accessRequests.filter((item) =>
+    item.status === "pending" && !(
+      isGlobalAdministrator &&
+      item.requesterUserId === user?.id &&
+      item.resourceType === "organization_evidence"
+    ),
+  );
 
   return (
     <PlatformAdminFrame
@@ -134,12 +144,12 @@ export function UserManagement() {
       description="View the global AssetPass account directory. New registrations activate automatically after email verification; no routine administrator approval is required. Existing unverified accounts are retained pending impact review. Organisation membership and organisation review remain separate."
     >
       {error && <div className="mb-5"><ErrorNotice message={error} /></div>}
-      {accessRequests.some((item) => item.status === "pending") && (
+      {visiblePendingAccessRequests.length > 0 && (
         <DataPanel>
           <h2 className="text-lg font-semibold">Sensitive-access approval queue</h2>
           <p className="mt-1 text-sm text-slate-500">Requests require independent approval. A Global Administrator cannot approve their own request.</p>
           <div className="mt-4 space-y-3">
-            {accessRequests.filter((item) => item.status === "pending").map((item) => (
+            {visiblePendingAccessRequests.map((item) => (
               <article key={item.id} className="rounded-xl border border-slate-200 p-4">
                 <p className="text-sm font-semibold">{item.resourceType === "platform_user_directory" ? "Platform user directory" : item.resourceType === "platform_organization_directory" ? "Platform organization directory" : "Organization evidence · " + item.organizationId}</p>
                 <p className="mt-2 text-xs text-slate-600">Purpose: {item.purpose.replaceAll("_", " ")} · Case: {item.caseReference} · Duration: {item.requestedDurationMinutes} minutes</p>
