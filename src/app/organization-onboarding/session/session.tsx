@@ -14,7 +14,6 @@ const EXPIRY_KEY = "assetpass.organizationOnboarding.expiresAt";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const EVIDENCE_OPTIONS = [
-  { value: "representative_authority", label: "Representative authority / appointment" },
   { value: "registration_certificate", label: "Organisation registration certificate" },
   { value: "establishment_instrument", label: "Establishing law or official instrument" },
   { value: "governing_document", label: "Constitution / governing document" },
@@ -38,7 +37,7 @@ export function OrganizationOnboardingSession() {
   const [busy, setBusy] = useState(true);
   const [closing, setClosing] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [selectedEvidenceType, setSelectedEvidenceType] = useState("representative_authority");
+  const [selectedEvidenceType, setSelectedEvidenceType] = useState("registration_certificate");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   useEffect(() => {
@@ -141,12 +140,12 @@ export function OrganizationOnboardingSession() {
             <div>
               <h2 style={{ color: "#123047", fontSize: 17, margin: 0 }}>Organisation evidence</h2>
               <p style={{ color: "#617486", fontSize: 13, lineHeight: 1.6, margin: "6px 0 0" }}>
-                Upload the documents relevant to the organisation type and registration status you selected. Files are stored privately and remain subject to Platform Administration review.
+                Upload the organisation documents relevant to the registration status you selected. Files are stored privately and remain subject to authorised Platform Administration review.
               </p>
             </div>
 
             <div style={{ display: "grid", gap: 8 }}>
-              <strong style={{ color: "#123047", fontSize: 13 }}>Required evidence</strong>
+              <strong style={{ color: "#123047", fontSize: 13 }}>Required organisation documents</strong>
               {requiredEvidenceTypes.map((type) => {
                 const uploaded = evidence.some((item) => item.evidenceType === type && item.uploadStatus === "uploaded");
                 return (
@@ -199,7 +198,7 @@ export function OrganizationOnboardingSession() {
           </section>
 
           <p style={{ color: "#617486", fontSize: 12, lineHeight: 1.6, margin: 0 }}>
-            This session expires after two hours and closes after 30 minutes without activity. Uploading evidence does not approve the organisation application; Platform Administration review remains required.
+            This session expires after two hours and closes after 30 minutes without activity. Uploading supporting organisation documents does not approve the application. The Global Administrator can review the application and make the organisation approval decision.
           </p>
           <button type="button" onClick={closeSession} disabled={closing} style={{ border: "1px solid #cbd7de", borderRadius: 8, padding: 12, background: "#fff", color: "#123047", fontWeight: 700, cursor: closing ? "wait" : "pointer" }}>
             {closing ? "Closing…" : "Close onboarding session"}
