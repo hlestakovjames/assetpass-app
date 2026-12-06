@@ -49,7 +49,7 @@ export function MarketplaceAdministratorManagement() {
   }
 
   useEffect(() => {
-    if (!isGlobalAdministrator) { setLoading(false); return; }
+    if (!isGlobalAdministrator) return;
     let active = true;
     Promise.all([
       platformApi.marketplaceAdministratorCandidates(),
