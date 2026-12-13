@@ -64,8 +64,7 @@ try {
   assert.equal(writes[1].body.reason, "Add authority to review Marketplace listings.");
   assert.equal(writes[2].body.reason, "End of delegated Marketplace responsibilities.");
 
-  process.stdout.write("PASS: Global Administrator appoints a Marketplace-only administrator, replaces explicit permissions with an audit reason, and revokes the appointment with a reason.
-");
+  process.stdout.write("PASS: Global Administrator appoints a Marketplace-only administrator, replaces explicit permissions with an audit reason, and revokes the appointment with a reason.\n");
 } finally {
   await context.close();
   await browser.close();
