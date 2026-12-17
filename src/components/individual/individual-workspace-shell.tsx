@@ -50,12 +50,9 @@ export function IndividualWorkspaceShell({ children }: { children: ReactNode }) 
         <div className="mx-auto max-w-[1600px] px-4 py-2 sm:px-6">
           <div
             aria-label="Individual workspace navigation"
-            className="max-h-24 overflow-x-auto overflow-y-hidden overscroll-x-contain"
+            className="max-h-24 overflow-x-auto overflow-y-hidden overscroll-x-contain md:[&_nav]:flex md:[&_nav]:w-max md:[&_nav]:min-w-full md:[&_nav]:gap-6 md:[&_nav]:space-y-0 md:[&_section]:min-w-max md:[&_section]:shrink-0 md:[&_h2]:px-2 md:[&_ul]:mt-1 md:[&_ul]:flex md:[&_ul]:flex-wrap md:[&_ul]:gap-1 md:[&_ul]:space-y-0 md:[&_a]:min-h-9 md:[&_a]:py-1"
           >
-            <WorkspaceNavigation
-              workspace="individual"
-              compact
-            />
+            <WorkspaceNavigation workspace="individual" compact />
           </div>
           <div className="mt-2 flex min-w-0 items-center justify-between gap-3 border-t border-slate-100 pt-2">
             <p className="min-w-0 truncate text-[11px] font-semibold text-slate-700">
