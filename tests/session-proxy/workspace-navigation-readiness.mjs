@@ -42,7 +42,7 @@ try {
     { name: "phone", width: 390, height: 844, drawer: true, tablet: false, desktop: false },
     { name: "tablet portrait", width: 768, height: 1024, drawer: true, tablet: true, desktop: false },
     { name: "tablet landscape", width: 1024, height: 768, drawer: true, tablet: true, desktop: false },
-    { name: "200% zoom-equivalent reflow viewport", width: 720, height: 450, drawer: true, tablet: true, desktop: false },
+    { name: "200% zoom-equivalent reflow viewport", width: 720, height: 450, drawer: true, tablet: false, desktop: false },
     { name: "desktop", width: 1440, height: 900, drawer: false, tablet: false, desktop: true },
   ];
 
@@ -141,7 +141,7 @@ try {
     { name: "phone", width: 390, height: 844, drawer: true, tablet: false, desktop: false },
     { name: "tablet portrait", width: 768, height: 1024, drawer: true, tablet: true, desktop: false },
     { name: "tablet landscape", width: 1024, height: 768, drawer: true, tablet: true, desktop: false },
-    { name: "200% zoom-equivalent reflow viewport", width: 720, height: 450, drawer: true, tablet: true, desktop: false },
+    { name: "200% zoom-equivalent reflow viewport", width: 720, height: 450, drawer: true, tablet: false, desktop: false },
     { name: "desktop", width: 1440, height: 900, drawer: false, tablet: false, desktop: true },
   ]) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -178,7 +178,7 @@ try {
     { name: "phone", width: 390, height: 844, drawer: true, tablet: false, desktop: false },
     { name: "tablet portrait", width: 768, height: 1024, drawer: true, tablet: true, desktop: false },
     { name: "tablet landscape", width: 1024, height: 768, drawer: true, tablet: true, desktop: false },
-    { name: "200% zoom-equivalent reflow viewport", width: 720, height: 450, drawer: true, tablet: true, desktop: false },
+    { name: "200% zoom-equivalent reflow viewport", width: 720, height: 450, drawer: true, tablet: false, desktop: false },
     { name: "desktop", width: 1440, height: 900, drawer: false, tablet: false, desktop: true },
   ]) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
