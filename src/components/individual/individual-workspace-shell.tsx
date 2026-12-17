@@ -28,7 +28,11 @@ export function IndividualWorkspaceShell({ children }: { children: ReactNode }) 
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex min-h-16 max-w-[1600px] items-center justify-between gap-3 px-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <WorkspaceNavigationDrawer workspace="individual" label="Individual workspace" />
+            <WorkspaceNavigationDrawer
+              workspace="individual"
+              label="Individual workspace"
+              desktopBreakpoint="xl"
+            />
             <AssetPassBrand href="/individual/overview" className="gap-2" />
           </div>
           <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
@@ -44,9 +48,8 @@ export function IndividualWorkspaceShell({ children }: { children: ReactNode }) 
         </div>
       </header>
 
-      {/* Tablet navigation is a compact, horizontally browsable workspace strip.
-          Phone keeps the drawer; desktop keeps the persistent sidebar. */}
-      <div className="hidden border-b border-slate-200 bg-white md:block lg:hidden">
+      {/* Tablet uses a browsable navigation strip; phone uses the drawer and desktop the persistent sidebar. */}
+      <div className="hidden border-b border-slate-200 bg-white md:block xl:hidden">
         <div className="mx-auto max-w-[1600px] px-4 py-2 sm:px-6">
           <div
             aria-label="Individual workspace navigation"
@@ -66,7 +69,7 @@ export function IndividualWorkspaceShell({ children }: { children: ReactNode }) 
       </div>
 
       <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-[1600px]">
-        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-4 py-6 lg:block">
+        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-4 py-6 xl:block">
           <WorkspaceNavigation workspace="individual" />
           <div className="mt-8 border-t border-slate-100 pt-4">
             <p className="truncate text-xs font-semibold text-slate-700">
@@ -75,7 +78,7 @@ export function IndividualWorkspaceShell({ children }: { children: ReactNode }) 
             <p className="mt-1 truncate text-xs text-slate-500">{user?.email ?? ""}</p>
           </div>
         </aside>
-        <div className="min-w-0 flex-1 px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
+        <div className="min-w-0 flex-1 px-3 py-5 sm:px-6 sm:py-8 xl:px-8">
           {children}
         </div>
       </div>
