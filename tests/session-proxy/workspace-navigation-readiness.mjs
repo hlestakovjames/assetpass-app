@@ -60,8 +60,29 @@ try {
   await drawerButton.click();
   const mobileNavigation = page.locator("#individual-workspace-mobile-navigation");
   assert.equal(await mobileNavigation.isVisible(), true, "phone drawer must open and expose its navigation");
+  assert.equal(await mobileNavigation.getAttribute("role"), "dialog", "phone drawer must expose dialog semantics");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(
+    await mobileNavigation.evaluate((element) => element.contains(document.activeElement)),
+    true,
+    "keyboard focus must remain inside the open drawer",
+  );
+  await page.keyboard.press("Escape");
+  assert.equal(await mobileNavigation.count(), 0, "Escape must close the phone drawer");
+  assert.equal(
+    await drawerButton.evaluate((element) => element === document.activeElement),
+    true,
+    "closing the drawer must restore focus to its trigger",
+  );
+
+  await drawerButton.click();
   await mobileNavigation.getByRole("button", { name: "Close navigation" }).click();
-  assert.equal(await mobileNavigation.count(), 0, "phone drawer must close");
+  assert.equal(await mobileNavigation.count(), 0, "the explicit close button must close the phone drawer");
+  assert.equal(
+    await drawerButton.evaluate((element) => element === document.activeElement),
+    true,
+    "the explicit close button must restore focus to its trigger",
+  );
 
   await page.goto(origin + "/individual/assets", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "My assets" }).waitFor();
