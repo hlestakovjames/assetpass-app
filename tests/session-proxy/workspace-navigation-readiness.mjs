@@ -42,6 +42,7 @@ try {
     { name: "phone", width: 390, height: 844, drawer: true, tablet: false, desktop: false },
     { name: "tablet portrait", width: 768, height: 1024, drawer: true, tablet: true, desktop: false },
     { name: "tablet landscape", width: 1024, height: 768, drawer: true, tablet: true, desktop: false },
+    { name: "200% zoom-equivalent reflow viewport", width: 720, height: 450, drawer: true, tablet: true, desktop: false },
     { name: "desktop", width: 1440, height: 900, drawer: false, tablet: false, desktop: true },
   ];
 
@@ -133,11 +134,80 @@ try {
     "Organisation drawer must restore focus to its trigger",
   );
 
-  await page.setViewportSize({ width: 1024, height: 768 });
-  assert.equal(await organizationDrawerButton.isVisible(), false, "Organisation keeps its existing desktop breakpoint");
-  assert.equal(await page.locator("main > div > aside").isVisible(), true, "Organisation desktop sidebar remains visible at its original breakpoint");
+  const organizationTabletNavigation = page.locator("div[aria-label='Organisation workspace navigation']");
+  const organizationDesktopSidebar = page.locator("main > div > aside");
+  for (const viewport of [
+    { name: "phone", width: 390, height: 844, drawer: true, tablet: false, desktop: false },
+    { name: "tablet portrait", width: 768, height: 1024, drawer: true, tablet: true, desktop: false },
+    { name: "tablet landscape", width: 1024, height: 768, drawer: true, tablet: true, desktop: false },
+    { name: "200% zoom-equivalent reflow viewport", width: 720, height: 450, drawer: true, tablet: true, desktop: false },
+    { name: "desktop", width: 1440, height: 900, drawer: false, tablet: false, desktop: true },
+  ]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    assert.equal(await organizationDrawerButton.isVisible(), viewport.drawer, `Organisation ${viewport.name}: drawer visibility`);
+    assert.equal(await organizationTabletNavigation.isVisible(), viewport.tablet, `Organisation ${viewport.name}: tablet navigation visibility`);
+    assert.equal(await organizationDesktopSidebar.isVisible(), viewport.desktop, `Organisation ${viewport.name}: desktop sidebar visibility`);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+      false,
+      `Organisation ${viewport.name}: page must not overflow horizontally`,
+    );
+  }
 
-  process.stdout.write("PASS: Individual responsive layouts and keyboard drawer behavior pass; Organisation drawer keyboard behavior and its original breakpoint remain intact.\n");
+  await page.goto(origin + "/session-probe.html", { waitUntil: "load" });
+  const platformLogin = await page.evaluate(async () => {
+    const response = await fetch("/api/v1/auth/login", {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "global-admin-organization-approval@example.test", password: "test-only-password" }),
+    });
+    return { status: response.status };
+  });
+  assert.equal(platformLogin.status, 200, "Platform Administration fixture login must succeed");
+  await page.goto(origin + "/platform/overview", { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Platform overview" }).waitFor();
+
+  const platformDrawerButton = page.getByRole("button", { name: "Open Platform Administration navigation" });
+  const platformTabletNavigation = page.locator("div[aria-label='Platform Administration navigation']");
+  const platformDesktopSidebar = page.locator("main > aside");
+  for (const viewport of [
+    { name: "phone", width: 390, height: 844, drawer: true, tablet: false, desktop: false },
+    { name: "tablet portrait", width: 768, height: 1024, drawer: true, tablet: true, desktop: false },
+    { name: "tablet landscape", width: 1024, height: 768, drawer: true, tablet: true, desktop: false },
+    { name: "200% zoom-equivalent reflow viewport", width: 720, height: 450, drawer: true, tablet: true, desktop: false },
+    { name: "desktop", width: 1440, height: 900, drawer: false, tablet: false, desktop: true },
+  ]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    assert.equal(await platformDrawerButton.isVisible(), viewport.drawer, `Platform ${viewport.name}: drawer visibility`);
+    assert.equal(await platformTabletNavigation.isVisible(), viewport.tablet, `Platform ${viewport.name}: tablet navigation visibility`);
+    assert.equal(await platformDesktopSidebar.isVisible(), viewport.desktop, `Platform ${viewport.name}: desktop sidebar visibility`);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
+      false,
+      `Platform ${viewport.name}: page must not overflow horizontally`,
+    );
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await platformDrawerButton.click();
+  const platformMobileNavigation = page.locator("#platform-mobile-navigation");
+  assert.equal(await platformMobileNavigation.getAttribute("role"), "dialog", "Platform drawer must expose dialog semantics");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(
+    await platformMobileNavigation.evaluate((element) => element.contains(document.activeElement)),
+    true,
+    "Platform drawer keyboard focus must remain contained",
+  );
+  await page.keyboard.press("Escape");
+  assert.equal(await platformMobileNavigation.count(), 0, "Escape must close the Platform drawer");
+  assert.equal(
+    await platformDrawerButton.evaluate((element) => element === document.activeElement),
+    true,
+    "Platform drawer must restore focus to its trigger",
+  );
+
+  process.stdout.write("PASS: Individual, Organisation and Platform Administration responsive layouts, tablet navigation, zoom-equivalent reflow, overflow and drawer keyboard behavior pass.\\n");
 } finally {
   await context.close();
   await browser.close();
