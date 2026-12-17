@@ -49,7 +49,7 @@ export function OrganizationWorkspaceShell({
   return (
     <main className="min-h-screen overflow-x-clip bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex min-h-16 max-w-[1600px] items-center justify-between gap-3 px-3 sm:px-6">
+        <div className="mx-auto flex min-h-16 max-w-[1600px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:flex-nowrap sm:gap-3 sm:px-6 sm:py-0">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <WorkspaceNavigationDrawer
               workspace="organization"
@@ -65,7 +65,7 @@ export function OrganizationWorkspaceShell({
               </span>
             )}
           </div>
-          <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
+          <div className="flex w-full min-w-0 items-center justify-end gap-1.5 sm:w-auto sm:gap-2">
             <WorkspaceContextSwitcher />
           </div>
         </div>
