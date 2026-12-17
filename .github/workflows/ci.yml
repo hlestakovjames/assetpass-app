@@ -190,6 +190,23 @@ jobs:
             exit 1
           }
 
+      - name: Verify Individual workspace responsive layout and navigation readiness
+        run: |
+          node tests/session-proxy/workspace-navigation-readiness.mjs || {
+            cat /tmp/assetpass-auth-mock.log || true
+            cat /tmp/assetpass-app.log || true
+            exit 1
+          }
+
+      - name: Upload Individual Workspace viewport screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assetpass-workspace-responsive-screenshots
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Verify Founding Owner succession invitation workflow
         run: |
           node tests/session-proxy/founding-owner-succession.mjs || {
@@ -201,14 +218,6 @@ jobs:
       - name: Verify protected Global Administrator succession invitation workflow
         run: |
           node tests/session-proxy/global-administrator-succession.mjs || {
-            cat /tmp/assetpass-auth-mock.log || true
-            cat /tmp/assetpass-app.log || true
-            exit 1
-          }
-
-      - name: Verify Individual workspace navigation readiness
-        run: |
-          node tests/session-proxy/workspace-navigation-readiness.mjs || {
             cat /tmp/assetpass-auth-mock.log || true
             cat /tmp/assetpass-app.log || true
             exit 1

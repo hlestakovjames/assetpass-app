@@ -1,7 +1,7 @@
 import http from "node:http";
 
 const sessions = {
-  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, selectedWorkspace: null, delegatedPlatformTest: false, globalAdminOrganizationApprovalTest: false, individualWorkspaceTest: false, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
+  app: { csrf: "app-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, selectedWorkspace: null, delegatedPlatformTest: false, globalAdminOrganizationApprovalTest: false, individualWorkspaceTest: false, organizationWorkspaceDrawerTest: false, profile: { firstName: "App", middleName: null, lastName: "Test User", phoneNumber: "+254712345678", alternativePhone: null, countryCode: "KE", regionId: null, cityId: null, county: "Nairobi", city: "Nairobi", physicalAddress: null, postalAddress: null, occupation: null, preferredContactMethod: "email", profilePhotoUrl: null } },
   marketplace: { csrf: "marketplace-csrf-token-012345678901234567890123456789012345678", refresh: null, access: null, accessTokens: new Set(), generation: 0, profile: null },
 };
 
@@ -105,6 +105,7 @@ const server = http.createServer(async (request, response) => {
     marketplaceAdministratorAppointment = null;
     marketplaceAdministratorPermissionKeys = ["marketplace.overview.view"];
     session.individualWorkspaceTest = key === "app" && loginBody.email === "individual-workspace-test@example.test";
+    session.organizationWorkspaceDrawerTest = key === "app" && loginBody.email === "organization-workspace-drawer-test@example.test";
     session.selectedWorkspace = null;
     session.generation = 1;
     session.refresh = key + "-refresh-" + session.generation;
@@ -249,7 +250,7 @@ const server = http.createServer(async (request, response) => {
 
   if (url.pathname === "/api/v1/platform/governance/succession/invitations" && request.method === "GET") {
     if (!authorized(request, session)) return sendJson(response, 401, { message: "Invalid test access token." });
-    if (key !== "app" || successionInvitationStatus !== "approved" || successionAccepted || sessions.app.globalAdminOrganizationApprovalTest) return sendJson(response, 200, []);
+    if (key !== "app" || successionInvitationStatus !== "approved" || successionAccepted || sessions.app.globalAdminOrganizationApprovalTest || sessions.app.individualWorkspaceTest || sessions.app.organizationWorkspaceDrawerTest) return sendJson(response, 200, []);
     return sendJson(response, 200, [{
       id: "platform-succession-test-1",
       successionType: "routine",
