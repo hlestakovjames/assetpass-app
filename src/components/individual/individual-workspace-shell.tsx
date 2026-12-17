@@ -24,28 +24,63 @@ export function IndividualWorkspaceShell({ children }: { children: ReactNode }) 
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen overflow-x-clip bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex min-h-16 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="mx-auto flex min-h-16 max-w-[1600px] items-center justify-between gap-3 px-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <WorkspaceNavigationDrawer workspace="individual" label="Individual workspace" />
-            <AssetPassBrand href="/individual/overview" />
+            <AssetPassBrand href="/individual/overview" className="gap-2" />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
             <WorkspaceContextSwitcher />
-            <button type="button" onClick={() => void signOut()} className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 sm:text-sm">Sign out</button>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="min-h-10 shrink-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 sm:px-3 sm:text-sm"
+            >
+              Sign out
+            </button>
           </div>
         </div>
       </header>
-      <div className="mx-auto flex max-w-[1600px]">
+
+      {/* Tablet navigation is a compact, horizontally browsable workspace strip.
+          Phone keeps the drawer; desktop keeps the persistent sidebar. */}
+      <div className="hidden border-b border-slate-200 bg-white md:block lg:hidden">
+        <div className="mx-auto max-w-[1600px] px-4 py-2 sm:px-6">
+          <div
+            aria-label="Individual workspace navigation"
+            className="max-h-24 overflow-x-auto overflow-y-hidden overscroll-x-contain"
+          >
+            <WorkspaceNavigation
+              workspace="individual"
+              compact
+            />
+          </div>
+          <div className="mt-2 flex min-w-0 items-center justify-between gap-3 border-t border-slate-100 pt-2">
+            <p className="min-w-0 truncate text-[11px] font-semibold text-slate-700">
+              {user?.fullName ?? "AssetPass account"}
+            </p>
+            <p className="hidden max-w-[45%] truncate text-[11px] text-slate-500 sm:block">
+              {user?.email ?? ""}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-[1600px]">
         <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-4 py-6 lg:block">
           <WorkspaceNavigation workspace="individual" />
           <div className="mt-8 border-t border-slate-100 pt-4">
-            <p className="truncate text-xs font-semibold text-slate-700">{user?.fullName ?? "AssetPass account"}</p>
+            <p className="truncate text-xs font-semibold text-slate-700">
+              {user?.fullName ?? "AssetPass account"}
+            </p>
             <p className="mt-1 truncate text-xs text-slate-500">{user?.email ?? ""}</p>
           </div>
         </aside>
-        <div className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">{children}</div>
+        <div className="min-w-0 flex-1 px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
+          {children}
+        </div>
       </div>
     </main>
   );
