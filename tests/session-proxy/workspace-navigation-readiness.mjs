@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
+import { selectOrganizationContext } from "./select-organization-context.mjs";
 
 const origin = "http://app.localhost:3000";
 const browser = await chromium.launch({ headless: true });
@@ -99,7 +100,44 @@ try {
     });
   });
 
-  process.stdout.write("PASS: Individual workspace phone, tablet portrait, tablet landscape and desktop layouts render their intended navigation patterns without horizontal page overflow; drawer and pending asset-route checks pass.\n");
+  await page.goto(origin + "/session-probe.html", { waitUntil: "load" });
+  const organizationLogin = await page.evaluate(async () => {
+    const response = await fetch("/api/v1/auth/login", {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "organization-workspace-drawer-test@example.test", password: "test-only-password" }),
+    });
+    return { status: response.status };
+  });
+  assert.equal(organizationLogin.status, 200, "Organisation drawer fixture login must succeed");
+  await selectOrganizationContext(page);
+  await page.getByRole("heading", { name: "App Test Organization" }).waitFor();
+
+  const organizationDrawerButton = page.getByRole("button", { name: "Open Organisation workspace navigation" });
+  const organizationMobileNavigation = page.locator("#organization-workspace-mobile-navigation");
+  assert.equal(await organizationDrawerButton.isVisible(), true, "Organisation keeps its existing phone drawer breakpoint");
+  await organizationDrawerButton.click();
+  assert.equal(await organizationMobileNavigation.getAttribute("role"), "dialog", "Organisation drawer must expose dialog semantics");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(
+    await organizationMobileNavigation.evaluate((element) => element.contains(document.activeElement)),
+    true,
+    "Organisation drawer keyboard focus must remain contained",
+  );
+  await page.keyboard.press("Escape");
+  assert.equal(await organizationMobileNavigation.count(), 0, "Escape must close the Organisation drawer");
+  assert.equal(
+    await organizationDrawerButton.evaluate((element) => element === document.activeElement),
+    true,
+    "Organisation drawer must restore focus to its trigger",
+  );
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  assert.equal(await organizationDrawerButton.isVisible(), false, "Organisation keeps its existing desktop breakpoint");
+  assert.equal(await page.locator("main > div > aside").isVisible(), true, "Organisation desktop sidebar remains visible at its original breakpoint");
+
+  process.stdout.write("PASS: Individual responsive layouts and keyboard drawer behavior pass; Organisation drawer keyboard behavior and its original breakpoint remain intact.\n");
 } finally {
   await context.close();
   await browser.close();
