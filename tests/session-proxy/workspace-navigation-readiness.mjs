@@ -136,6 +136,7 @@ try {
 
   const organizationTabletNavigation = page.locator("div[aria-label='Organisation workspace navigation']");
   const organizationDesktopSidebar = page.locator("main > div > aside");
+  mkdirSync("artifacts/organization-workspace", { recursive: true });
   for (const viewport of [
     { name: "phone", width: 390, height: 844, drawer: true, tablet: false, desktop: false },
     { name: "tablet portrait", width: 768, height: 1024, drawer: true, tablet: true, desktop: false },
@@ -152,6 +153,7 @@ try {
       false,
       `Organisation ${viewport.name}: page must not overflow horizontally`,
     );
+    await page.screenshot({ path: `artifacts/organization-workspace/${viewport.width}x${viewport.height}.png`, fullPage: true });
   }
 
   await page.goto(origin + "/session-probe.html", { waitUntil: "load" });
@@ -171,6 +173,7 @@ try {
   const platformDrawerButton = page.getByRole("button", { name: "Open Platform Administration navigation" });
   const platformTabletNavigation = page.locator("div[aria-label='Platform Administration navigation']");
   const platformDesktopSidebar = page.locator("main > aside");
+  mkdirSync("artifacts/platform-administration", { recursive: true });
   for (const viewport of [
     { name: "phone", width: 390, height: 844, drawer: true, tablet: false, desktop: false },
     { name: "tablet portrait", width: 768, height: 1024, drawer: true, tablet: true, desktop: false },
@@ -187,6 +190,7 @@ try {
       false,
       `Platform ${viewport.name}: page must not overflow horizontally`,
     );
+    await page.screenshot({ path: `artifacts/platform-administration/${viewport.width}x${viewport.height}.png`, fullPage: true });
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
