@@ -86,7 +86,7 @@ The repository intentionally contains a mixture of implemented flows, prototype 
 - the organisation demo provider/data must not be mistaken for authoritative backend records;
 - some Individual, Organisation and Platform module destinations remain static integration-pending pages;
 - Marketplace listing, offer, transaction, payment, agreement and fulfilment records are not owned by this App;
-- the Global Administrator Marketplace Administrator appointment-management UI is being integrated in a dedicated feature branch and is not yet a merged mainline capability;
+- the Global Administrator Marketplace Administrator appointment-management UI is merged on App `main` (PRs [#65](https://github.com/hlestakovjames/assetpass-app/pull/65) and [#66](https://github.com/hlestakovjames/assetpass-app/pull/66)); Marketplace operational dashboard access remains a separate Marketplace-repository integration and production release gate;
 - public Marketplace discovery belongs to the separate Marketplace repository.
 
 ## Local development
