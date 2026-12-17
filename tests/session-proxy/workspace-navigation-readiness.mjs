@@ -4,7 +4,7 @@ import { chromium } from "@playwright/test";
 
 const origin = "http://app.localhost:3000";
 const browser = await chromium.launch({ headless: true });
-const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await context.newPage();
 const assetRequests = [];
 const navigationConfig = readFileSync(new URL("../../src/config/workspace-navigation.ts", import.meta.url), "utf8");
@@ -58,7 +58,7 @@ try {
   await drawerButton.click();
   const mobileNavigation = page.locator("#individual-workspace-mobile-navigation");
   assert.equal(await mobileNavigation.isVisible(), true, "phone drawer must open and expose its navigation");
-  await page.getByRole("button", { name: "Close navigation" }).click();
+  await mobileNavigation.getByRole("button", { name: "Close navigation" }).click();
   assert.equal(await mobileNavigation.count(), 0, "phone drawer must close");
 
   await page.goto(origin + "/individual/assets", { waitUntil: "domcontentloaded" });
