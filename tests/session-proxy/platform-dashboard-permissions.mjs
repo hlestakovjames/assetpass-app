@@ -31,7 +31,7 @@ try {
     0,
     "platform navigation must hide implemented modules outside the backend-resolved permission set",
   );
-  await page.getByText("Global asset analytics", { exact: true }).waitFor();
+  await page.locator("main > aside").getByText("Global asset analytics", { exact: true }).waitFor();
 
   await page.goto(origin + "/platform/asset-analytics", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Global asset analytics" }).first().waitFor();
