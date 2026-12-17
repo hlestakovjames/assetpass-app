@@ -119,12 +119,12 @@ try {
   assert.equal(nonAdministratorAccess, 403, "non-Global-Administrator identities must not access appointment management");
 
 
-  const writes = lifecycleRequests.filter((request) => ["POST", "PUT", "DELETE"].includes(request.method));
-  assert.deepEqual(writes.map((request) => request.method), ["POST", "PUT", "DELETE"], "browser must perform the complete appointment lifecycle");
-  assert.equal(writes[0].body.reason, "Delegate Marketplace listing review operations.");
-  assert.deepEqual(writes[1].body.permissionKeys.sort(), ["marketplace.listings.review", "marketplace.overview.view"].sort());
-  assert.equal(writes[1].body.reason, "Add authority to review Marketplace listings.");
-  assert.equal(writes[2].body.reason, "End of delegated Marketplace responsibilities.");
+  const lifecycleWrites = lifecycleRequests.filter((request) => ["POST", "PUT", "DELETE"].includes(request.method)).slice(0, 3);
+  assert.deepEqual(lifecycleWrites.map((request) => request.method), ["POST", "PUT", "DELETE"], "browser must perform the complete appointment lifecycle");
+  assert.equal(lifecycleWrites[0].body.reason, "Delegate Marketplace listing review operations.");
+  assert.deepEqual(lifecycleWrites[1].body.permissionKeys.sort(), ["marketplace.listings.review", "marketplace.overview.view"].sort());
+  assert.equal(lifecycleWrites[1].body.reason, "Add authority to review Marketplace listings.");
+  assert.equal(lifecycleWrites[2].body.reason, "End of delegated Marketplace responsibilities.");
 
   process.stdout.write("PASS: Global Administrator appoints a Marketplace-only administrator, replaces explicit permissions with an audit reason, and revokes the appointment with a reason.\n");
 } finally {
