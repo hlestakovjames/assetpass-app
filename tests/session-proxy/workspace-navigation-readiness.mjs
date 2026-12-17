@@ -185,6 +185,16 @@ try {
   await assertNoOverlap(page, "header a[aria-label='AssetPass home']", "header button[aria-haspopup='listbox']", "Organisation phone header");
   await assertWithinViewport(page, "header button[aria-haspopup='listbox']", "Organisation workspace switcher");
 
+  await page.evaluate(async () => {
+    const csrfResponse = await fetch("/api/v1/auth/csrf", { credentials: "include" });
+    const { csrfToken } = await csrfResponse.json();
+    await fetch("/api/v1/auth/logout", {
+      method: "POST",
+      credentials: "include",
+      headers: { "x-csrf-token": csrfToken },
+    });
+  });
+
   await page.goto(origin + "/session-probe.html", { waitUntil: "load" });
   const platformLogin = await page.evaluate(async () => {
     const response = await fetch("/api/v1/auth/login", {
@@ -241,6 +251,16 @@ try {
     true,
     "Platform drawer must restore focus to its trigger",
   );
+
+  await page.evaluate(async () => {
+    const csrfResponse = await fetch("/api/v1/auth/csrf", { credentials: "include" });
+    const { csrfToken } = await csrfResponse.json();
+    await fetch("/api/v1/auth/logout", {
+      method: "POST",
+      credentials: "include",
+      headers: { "x-csrf-token": csrfToken },
+    });
+  });
 
   process.stdout.write("PASS: Individual, Organisation and Platform Administration responsive layouts, tablet navigation, zoom-equivalent reflow, overflow and drawer keyboard behavior pass.\\n");
 } finally {
