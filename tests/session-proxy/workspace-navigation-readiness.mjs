@@ -9,6 +9,24 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
 const page = await context.newPage();
 const assetRequests = [];
 const navigationConfig = readFileSync(new URL("../../src/config/workspace-navigation.ts", import.meta.url), "utf8");
+async function assertNoOverlap(page, firstSelector, secondSelector, label) {
+  const first = await page.locator(firstSelector).first().boundingBox();
+  const second = await page.locator(secondSelector).first().boundingBox();
+  assert.ok(first && second, `${label}: both header controls must be rendered`);
+  const overlaps =
+    first.x < second.x + second.width &&
+    first.x + first.width > second.x &&
+    first.y < second.y + second.height &&
+    first.y + first.height > second.y;
+  assert.equal(overlaps, false, `${label}: header controls must not overlap`);
+}
+
+async function assertWithinViewport(page, selector, label) {
+  const bounds = await page.locator(selector).first().boundingBox();
+  assert.ok(bounds, `${label}: control must be rendered`);
+  assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= (await page.evaluate(() => window.innerWidth)), `${label}: control must remain inside the viewport`);
+}
+
 assert.equal((navigationConfig.match(/item\("my-account", "My Account"/g) ?? []).length, 3, "all three App workspaces must link to the central Account Center");
 page.on("request", (request) => {
   if (/\/api\/v1\/(assets|individual\/assets)/.test(request.url())) assetRequests.push(request.url());
@@ -58,7 +76,14 @@ try {
     await page.screenshot({ path: `artifacts/individual-workspace/${viewport.width}x${viewport.height}.png`, fullPage: true });
   }
 
+  await page.setViewportSize({ width: 320, height: 640 });
+  await assertNoOverlap(page, "header a[aria-label='AssetPass home']", "header button[aria-haspopup='listbox']", "Individual 320px header");
+  await assertWithinViewport(page, "header button", "Individual menu trigger");
+  await assertWithinViewport(page, "header button[aria-haspopup='listbox']", "Individual workspace switcher");
+  await assertWithinViewport(page, "header button:not([aria-haspopup])", "Individual sign-out action");
   await page.setViewportSize({ width: 390, height: 844 });
+  await assertNoOverlap(page, "header a[aria-label='AssetPass home']", "header button[aria-haspopup='listbox']", "Individual phone header");
+  await assertWithinViewport(page, "header button:not([aria-haspopup])", "Individual phone sign-out action");
   await drawerButton.click();
   const mobileNavigation = page.locator("#individual-workspace-mobile-navigation");
   assert.equal(await mobileNavigation.isVisible(), true, "phone drawer must open and expose its navigation");
@@ -156,6 +181,10 @@ try {
     await page.screenshot({ path: `artifacts/organization-workspace/${viewport.width}x${viewport.height}.png`, fullPage: true });
   }
 
+  await page.setViewportSize({ width: 390, height: 844 });
+  await assertNoOverlap(page, "header a[aria-label='AssetPass home']", "header button[aria-haspopup='listbox']", "Organisation phone header");
+  await assertWithinViewport(page, "header button[aria-haspopup='listbox']", "Organisation workspace switcher");
+
   await page.goto(origin + "/session-probe.html", { waitUntil: "load" });
   const platformLogin = await page.evaluate(async () => {
     const response = await fetch("/api/v1/auth/login", {
@@ -194,6 +223,8 @@ try {
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
+  await assertNoOverlap(page, "header > div > div:first-child", "header button[aria-haspopup='listbox']", "Platform Administration phone header");
+  await assertWithinViewport(page, "header button[aria-haspopup='listbox']", "Platform workspace switcher");
   await platformDrawerButton.click();
   const platformMobileNavigation = page.locator("#platform-mobile-navigation");
   assert.equal(await platformMobileNavigation.getAttribute("role"), "dialog", "Platform drawer must expose dialog semantics");
