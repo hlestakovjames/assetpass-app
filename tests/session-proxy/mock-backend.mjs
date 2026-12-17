@@ -374,6 +374,10 @@ const server = http.createServer(async (request, response) => {
   }
 
 
+  if (url.pathname.startsWith("/api/v1/platform/marketplace-administrators") && (key !== "app" || !marketplaceAdministratorManagementTest || !authorized(request, session))) {
+    return sendJson(response, 403, { message: "Global Administrator authority is required." });
+  }
+
   if (key === "app" && marketplaceAdministratorManagementTest && authorized(request, session)) {
     if (url.pathname === "/api/v1/platform/role-candidates" && request.method === "GET") return sendJson(response, 200, []);
     if (url.pathname === "/api/v1/platform/roles" && request.method === "GET") return sendJson(response, 200, [
@@ -401,6 +405,7 @@ const server = http.createServer(async (request, response) => {
       if (request.headers["x-csrf-token"] !== session.csrf) return sendJson(response, 403, { message: "Invalid test CSRF token." });
       const body = await readBody(request);
       if (body.userId !== "marketplace-admin-candidate-1" || !Array.isArray(body.permissionKeys) || !body.permissionKeys.length || !body.reason?.trim()) return sendJson(response, 400, { message: "Invalid appointment payload." });
+      if (body.permissionKeys.some((permission) => !["marketplace.overview.view", "marketplace.listings.review"].includes(permission))) return sendJson(response, 400, { message: "Only Marketplace-scoped permissions may be assigned." });
       marketplaceAdministratorPermissionKeys = [...body.permissionKeys];
       marketplaceAdministratorAppointment = { id: "marketplace-admin-appointment-1", assignedAt: "2026-12-06T10:00:00.000Z", reason: body.reason, user: { id: "marketplace-admin-candidate-1", fullName: "Marketplace Test Administrator", status: "active" } };
       return sendJson(response, 201, { id: marketplaceAdministratorAppointment.id, userId: "marketplace-admin-candidate-1", assignedAt: marketplaceAdministratorAppointment.assignedAt, permissionKeys: marketplaceAdministratorPermissionKeys });
@@ -409,6 +414,7 @@ const server = http.createServer(async (request, response) => {
       if (request.headers["x-csrf-token"] !== session.csrf) return sendJson(response, 403, { message: "Invalid test CSRF token." });
       const body = await readBody(request);
       if (!marketplaceAdministratorAppointment || !Array.isArray(body.permissionKeys) || !body.permissionKeys.length || !body.reason?.trim()) return sendJson(response, 400, { message: "Invalid permission replacement payload." });
+      if (body.permissionKeys.some((permission) => !["marketplace.overview.view", "marketplace.listings.review"].includes(permission))) return sendJson(response, 400, { message: "Only Marketplace-scoped permissions may be assigned." });
       marketplaceAdministratorPermissionKeys = [...body.permissionKeys];
       return sendJson(response, 200, { id: marketplaceAdministratorAppointment.id, permissionKeys: marketplaceAdministratorPermissionKeys });
     }

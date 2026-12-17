@@ -57,12 +57,74 @@ try {
   await page.getByText("Marketplace Administrator appointment revoked.").waitFor();
   await page.getByText("No Marketplace Administrator appointments have been made.").waitFor();
 
-  const writes = lifecycleRequests.filter((request) => ["POST", "PUT", "DELETE"].includes(request.method));
-  assert.deepEqual(writes.map((request) => request.method), ["POST", "PUT", "DELETE"], "browser must perform the complete appointment lifecycle");
-  assert.equal(writes[0].body.reason, "Delegate Marketplace listing review operations.");
-  assert.deepEqual(writes[1].body.permissionKeys.sort(), ["marketplace.listings.review", "marketplace.overview.view"].sort());
-  assert.equal(writes[1].body.reason, "Add authority to review Marketplace listings.");
-  assert.equal(writes[2].body.reason, "End of delegated Marketplace responsibilities.");
+  const csrf = await page.evaluate(async () => {
+    const response = await fetch("/api/v1/auth/csrf", { credentials: "include" });
+    return (await response.json()).csrfToken;
+  });
+  const accessToken = login.body.accessToken;
+  const missingCsrf = await page.evaluate(async (token) => {
+    const response = await fetch("/api/v1/platform/marketplace-administrators", {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        userId: "marketplace-admin-candidate-1",
+        permissionKeys: ["marketplace.overview.view"],
+        reason: "Missing CSRF regression test",
+      }),
+    });
+    return response.status;
+  }, accessToken);
+  assert.equal(missingCsrf, 403, "Marketplace Administrator mutations must reject missing CSRF");
+
+  const invalidScope = await page.evaluate(async ({ token, csrfToken }) => {
+    const response = await fetch("/api/v1/platform/marketplace-administrators", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+        "x-csrf-token": csrfToken,
+      },
+      body: JSON.stringify({
+        userId: "marketplace-admin-candidate-1",
+        permissionKeys: ["platform.overview.view"],
+        reason: "Invalid permission scope regression test",
+      }),
+    });
+    return response.status;
+  }, { token: accessToken, csrfToken: csrf });
+  assert.equal(invalidScope, 400, "Marketplace appointments must reject Platform-scoped permissions");
+
+  const ordinaryLogin = await page.evaluate(async () => {
+    const response = await fetch("/api/v1/auth/login", {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: "ordinary-session-test@example.test",
+        password: "test-only-password",
+      }),
+    });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(ordinaryLogin.status, 200, "ordinary test identity login must succeed");
+  const nonAdministratorAccess = await page.evaluate(async (token) => {
+    const response = await fetch("/api/v1/platform/marketplace-administrators", {
+      credentials: "include",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    return response.status;
+  }, ordinaryLogin.body.accessToken);
+  assert.equal(nonAdministratorAccess, 403, "non-Global-Administrator identities must not access appointment management");
+
+
+  const lifecycleWrites = lifecycleRequests.filter((request) => ["POST", "PUT", "DELETE"].includes(request.method)).slice(0, 3);
+  assert.deepEqual(lifecycleWrites.map((request) => request.method), ["POST", "PUT", "DELETE"], "browser must perform the complete appointment lifecycle");
+  assert.equal(lifecycleWrites[0].body.reason, "Delegate Marketplace listing review operations.");
+  assert.deepEqual(lifecycleWrites[1].body.permissionKeys.sort(), ["marketplace.listings.review", "marketplace.overview.view"].sort());
+  assert.equal(lifecycleWrites[1].body.reason, "Add authority to review Marketplace listings.");
+  assert.equal(lifecycleWrites[2].body.reason, "End of delegated Marketplace responsibilities.");
 
   process.stdout.write("PASS: Global Administrator appoints a Marketplace-only administrator, replaces explicit permissions with an audit reason, and revokes the appointment with a reason.\n");
 } finally {
