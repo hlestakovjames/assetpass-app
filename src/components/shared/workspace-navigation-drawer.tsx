@@ -9,13 +9,16 @@ export function WorkspaceNavigationDrawer({
   permissions = [],
   organizationId,
   label,
+  desktopBreakpoint = "lg",
 }: {
   workspace: AppWorkspace;
   permissions?: readonly string[];
   organizationId?: string;
   label: string;
+  desktopBreakpoint?: "lg" | "xl";
 }) {
   const [open, setOpen] = useState(false);
+  const desktopHiddenClass = desktopBreakpoint === "xl" ? "xl:hidden" : "lg:hidden";
 
   return (
     <>
@@ -25,12 +28,12 @@ export function WorkspaceNavigationDrawer({
         aria-expanded={open}
         aria-controls={`${workspace}-workspace-mobile-navigation`}
         onClick={() => setOpen(true)}
-        className="grid size-10 shrink-0 place-items-center rounded-lg border border-slate-200 text-xl text-slate-700 hover:bg-slate-50 lg:hidden"
+        className={`grid size-10 shrink-0 place-items-center rounded-lg border border-slate-200 text-xl text-slate-700 hover:bg-slate-50 ${desktopHiddenClass}`}
       >
         <span aria-hidden="true">☰</span>
       </button>
       {open && (
-        <div className="fixed inset-0 z-[70] lg:hidden">
+        <div className={`fixed inset-0 z-[70] ${desktopHiddenClass}`}>
           <button
             type="button"
             aria-label="Close navigation"
