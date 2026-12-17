@@ -4,7 +4,7 @@ import { chromium } from "@playwright/test";
 
 const origin = "http://app.localhost:3000";
 const browser = await chromium.launch({ headless: true });
-const context = await browser.newContext();
+const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const page = await context.newPage();
 const assetRequests = [];
 const navigationConfig = readFileSync(new URL("../../src/config/workspace-navigation.ts", import.meta.url), "utf8");
@@ -33,6 +33,34 @@ try {
   await myAccountLink.waitFor();
   assert.equal(await myAccountLink.getAttribute("href"), "https://account.assetpass.nexushubgroup.co.ke/");
 
+  const drawerButton = page.getByRole("button", { name: "Open Individual workspace navigation" });
+  const tabletNavigation = page.locator("div[aria-label='Individual workspace navigation']");
+  const desktopSidebar = page.locator("main > div > aside");
+  const viewportCases = [
+    { name: "narrow phone", width: 320, height: 640, drawer: true, tablet: false, desktop: false },
+    { name: "phone", width: 390, height: 844, drawer: true, tablet: false, desktop: false },
+    { name: "tablet portrait", width: 768, height: 1024, drawer: true, tablet: true, desktop: false },
+    { name: "tablet landscape", width: 1024, height: 768, drawer: true, tablet: true, desktop: false },
+    { name: "desktop", width: 1440, height: 900, drawer: false, tablet: false, desktop: true },
+  ];
+
+  for (const viewport of viewportCases) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.waitForTimeout(100);
+    assert.equal(await drawerButton.isVisible(), viewport.drawer, `${viewport.name}: drawer visibility`);
+    assert.equal(await tabletNavigation.isVisible(), viewport.tablet, `${viewport.name}: tablet navigation visibility`);
+    assert.equal(await desktopSidebar.isVisible(), viewport.desktop, `${viewport.name}: desktop sidebar visibility`);
+    const hasHorizontalPageOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(hasHorizontalPageOverflow, false, `${viewport.name}: page must not overflow horizontally`);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await drawerButton.click();
+  const mobileNavigation = page.locator("#individual-workspace-mobile-navigation");
+  assert.equal(await mobileNavigation.isVisible(), true, "phone drawer must open and expose its navigation");
+  await page.getByRole("button", { name: "Close navigation" }).click();
+  assert.equal(await mobileNavigation.count(), 0, "phone drawer must close");
+
   await page.goto(origin + "/individual/assets", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "My assets" }).waitFor();
   await page.getByText("Integration pending", { exact: true }).waitFor();
@@ -48,7 +76,7 @@ try {
     });
   });
 
-  process.stdout.write("PASS: Individual workspace navigation is available and reserved asset routes render honest pending shells without speculative API calls.\n");
+  process.stdout.write("PASS: Individual workspace phone, tablet portrait, tablet landscape and desktop layouts render their intended navigation patterns without horizontal page overflow; drawer and pending asset-route checks pass.\n");
 } finally {
   await context.close();
   await browser.close();
