@@ -28,7 +28,7 @@ try {
 
   await page.goto(origin + "/individual/overview", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Your personal AssetPass" }).waitFor();
-  await page.getByText("My assets", { exact: true }).waitFor();
+  await page.getByRole("navigation", { name: "individual workspace navigation" }).getByText("My assets", { exact: true }).waitFor();
   const myAccountLink = page.getByRole("link", { name: "My Account" });
   await myAccountLink.waitFor();
   assert.equal(await myAccountLink.getAttribute("href"), "https://account.assetpass.nexushubgroup.co.ke/");
