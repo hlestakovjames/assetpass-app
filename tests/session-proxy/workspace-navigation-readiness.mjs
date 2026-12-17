@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
 const origin = "http://app.localhost:3000";
@@ -44,6 +44,7 @@ try {
     { name: "desktop", width: 1440, height: 900, drawer: false, tablet: false, desktop: true },
   ];
 
+  mkdirSync("artifacts/individual-workspace", { recursive: true });
   for (const viewport of viewportCases) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.waitForTimeout(100);
@@ -52,6 +53,7 @@ try {
     assert.equal(await desktopSidebar.isVisible(), viewport.desktop, `${viewport.name}: desktop sidebar visibility`);
     const hasHorizontalPageOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(hasHorizontalPageOverflow, false, `${viewport.name}: page must not overflow horizontally`);
+    await page.screenshot({ path: `artifacts/individual-workspace/${viewport.width}x${viewport.height}.png`, fullPage: true });
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
