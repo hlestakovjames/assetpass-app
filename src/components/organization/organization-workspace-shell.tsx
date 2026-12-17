@@ -21,7 +21,7 @@ export function OrganizationWorkspaceShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const [workspace, setWorkspace] = useState<OrganizationWorkspace | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -47,31 +47,64 @@ export function OrganizationWorkspaceShell({
   );
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen overflow-x-clip bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex min-h-16 max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="mx-auto flex min-h-16 max-w-[1600px] items-center justify-between gap-3 px-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <WorkspaceNavigationDrawer
               workspace="organization"
               label="Organisation workspace"
               organizationId={organizationId}
               permissions={workspace?.permissions ?? []}
+              desktopBreakpoint="xl"
             />
-            <AssetPassBrand href="/organization/overview" />
-            {workspace && <span className="hidden max-w-64 truncate border-l border-slate-200 pl-3 text-sm font-medium text-slate-600 md:inline">{workspace.organization.displayName}</span>}
+            <AssetPassBrand href="/organization/overview" className="gap-2" />
+            {workspace && (
+              <span className="hidden max-w-64 truncate border-l border-slate-200 pl-3 text-sm font-medium text-slate-600 md:inline">
+                {workspace.organization.displayName}
+              </span>
+            )}
           </div>
-          <WorkspaceContextSwitcher />
+          <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
+            <WorkspaceContextSwitcher />
+          </div>
         </div>
       </header>
-      <div className="mx-auto flex max-w-[1600px]">
-        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-4 py-6 lg:block">
+
+      {/* Tablet navigation remains separate from the phone drawer and desktop sidebar. */}
+      <div className="hidden border-b border-slate-200 bg-white md:block xl:hidden">
+        <div className="mx-auto max-w-[1600px] px-4 py-2 sm:px-6">
+          <div
+            aria-label="Organisation workspace navigation"
+            className="max-h-24 overflow-x-auto overflow-y-hidden overscroll-x-contain md:[&_nav]:flex md:[&_nav]:w-max md:[&_nav]:min-w-full md:[&_nav]:gap-6 md:[&_nav]:space-y-0 md:[&_section]:min-w-max md:[&_section]:shrink-0 md:[&_h2]:px-2 md:[&_ul]:mt-1 md:[&_ul]:flex md:[&_ul]:flex-wrap md:[&_ul]:gap-1 md:[&_ul]:space-y-0 md:[&_a]:min-h-9 md:[&_a]:py-1"
+          >
+            <WorkspaceNavigation
+              workspace="organization"
+              organizationId={organizationId}
+              permissions={workspace?.permissions ?? []}
+              compact
+            />
+          </div>
+          <div className="mt-2 flex min-w-0 items-center justify-between gap-3 border-t border-slate-100 pt-2">
+            <p className="min-w-0 truncate text-[11px] font-semibold text-slate-700">
+              {workspace?.organization.displayName ?? "Organisation workspace"}
+            </p>
+            <p className="hidden max-w-[45%] truncate text-[11px] text-slate-500 sm:block">
+              {user?.fullName ?? ""}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-[1600px]">
+        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white px-4 py-6 xl:block">
           <WorkspaceNavigation
             workspace="organization"
             organizationId={organizationId}
             permissions={workspace?.permissions ?? []}
           />
         </aside>
-        <div className="min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <div className="min-w-0 flex-1 px-3 py-5 sm:px-6 sm:py-8 xl:px-8">
           {loading ? (
             <p role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Verifying organisation workspace navigation and permissions…</p>
           ) : error ? (
