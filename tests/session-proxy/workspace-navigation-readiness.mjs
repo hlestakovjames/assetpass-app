@@ -80,10 +80,10 @@ try {
   await assertNoOverlap(page, "header a[aria-label='AssetPass home']", "header button[aria-haspopup='listbox']", "Individual 320px header");
   await assertWithinViewport(page, "header button", "Individual menu trigger");
   await assertWithinViewport(page, "header button[aria-haspopup='listbox']", "Individual workspace switcher");
-  await assertWithinViewport(page, "header button:not([aria-haspopup])", "Individual sign-out action");
+  await assertWithinViewport(page, "header button:has-text("Sign out")", "Individual sign-out action");
   await page.setViewportSize({ width: 390, height: 844 });
   await assertNoOverlap(page, "header a[aria-label='AssetPass home']", "header button[aria-haspopup='listbox']", "Individual phone header");
-  await assertWithinViewport(page, "header button:not([aria-haspopup])", "Individual phone sign-out action");
+  await assertWithinViewport(page, "header button:has-text("Sign out")", "Individual phone sign-out action");
   await drawerButton.click();
   const mobileNavigation = page.locator("#individual-workspace-mobile-navigation");
   assert.equal(await mobileNavigation.isVisible(), true, "phone drawer must open and expose its navigation");
