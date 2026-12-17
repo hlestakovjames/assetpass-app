@@ -140,7 +140,7 @@ export function PlatformAdminFrame({
 
       <div className="xl:pl-64">
         <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-          <div className="flex min-h-16 items-center justify-between gap-3 px-3 sm:px-6 xl:px-8">
+          <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 px-3 py-2 sm:flex-nowrap sm:gap-3 sm:px-6 xl:px-8">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <button
                 ref={menuTriggerRef}
@@ -156,14 +156,14 @@ export function PlatformAdminFrame({
                 <p className="truncate text-sm font-semibold text-slate-800">{title}</p>
               </div>
             </div>
-            <div className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
+            <div className="flex w-full min-w-0 items-center justify-end gap-1.5 sm:w-auto sm:gap-2">
               <WorkspaceContextSwitcher />
-              <div className="hidden min-w-0 text-right sm:block">
+              <div className="hidden min-w-0 text-right xl:block">
                 <p className="max-w-[220px] truncate text-xs font-semibold text-slate-700">{user?.fullName ?? "Authenticated user"}</p>
                 <p className="max-w-[220px] truncate text-xs text-slate-500">{user?.email ?? "AssetPass account"}</p>
               </div>
               <button type="button" onClick={() => setConfirmLogout(true)} disabled={signingOut}
-                className="hidden min-h-10 shrink-0 items-center rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 sm:inline-flex">↪ <span className="ml-2">Sign out</span></button>
+                className="hidden min-h-10 shrink-0 items-center rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 xl:inline-flex">↪ <span className="ml-2">Sign out</span></button>
             </div>
           </div>
         </header>
